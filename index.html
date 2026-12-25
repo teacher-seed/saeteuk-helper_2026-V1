@@ -1,0 +1,2594 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>생활기록부(세특·창체·행특) 작성 보조 시스템</title>
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --navy: #0f2942;
+      --navy-hover: #173a5c;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --text: #0f172a;
+      --text-muted: #334155;
+      --text-sub: #475569;
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
+      --ok-bg: #dcfce7;
+      --ok-text: #14532d;
+      --ok-border: #16a34a;
+      --warn-bg: #fef3c7;
+      --warn-text: #78350f;
+      --warn-border: #d97706;
+      --err-bg: #fee2e2;
+      --err-text: #7f1d1d;
+      --err-border: #dc2626;
+      --radius: 6px;
+      --font-scale: 1;
+    }
+
+    html {
+      font-size: calc(15px * var(--font-scale));
+      box-sizing: border-box;
+    }
+    *, *::before, *::after { box-sizing: inherit; }
+
+    body {
+      margin: 0;
+      font-family: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: var(--text);
+    }
+
+    button {
+      cursor: pointer;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      padding: 0.5rem 0.85rem;
+      min-height: 40px;
+      font-weight: 600;
+      transition: background-color 0.12s, border-color 0.12s;
+    }
+    button:hover:not(:disabled) { background: #f1f5f9; }
+    button:disabled { opacity: 0.52; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--navy-hover); }
+
+    .btn-accent {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+    .btn-accent:hover:not(:disabled) { background: var(--primary-hover); }
+
+    .btn-danger {
+      background: #ffffff;
+      color: var(--err-text);
+      border-color: var(--err-border);
+    }
+    .btn-danger:hover:not(:disabled) { background: var(--err-bg); }
+
+    .btn-sm {
+      min-height: 34px;
+      padding: 0.3rem 0.65rem;
+      font-size: 0.85rem;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="url"],
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 0.55rem 0.75rem;
+      background: #ffffff;
+      min-height: 42px;
+    }
+    textarea {
+      resize: vertical;
+      line-height: 1.6;
+    }
+    input:focus, select:focus, textarea:focus, button:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 1px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ===== 로그인 화면 ===== */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border: 2px solid var(--navy);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 4px 16px rgba(15, 41, 66, 0.1);
+    }
+    .login-head {
+      background: var(--navy);
+      color: #ffffff;
+      padding: 1.25rem 1.5rem;
+    }
+    .login-head h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+    .login-head p {
+      margin: 0.35rem 0 0;
+      font-size: 0.85rem;
+      color: #dbeafe;
+    }
+    .login-body {
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .field label {
+      display: block;
+      font-weight: 700;
+      font-size: 0.88rem;
+      margin-bottom: 0.35rem;
+      color: var(--text);
+    }
+    .field .help {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      margin-top: 0.25rem;
+    }
+
+    /* ===== 알림 배너 ===== */
+    .alert {
+      padding: 0.75rem 0.95rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-strong);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .alert-ok { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-border); }
+    .alert-warn { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+    .alert-err { background: var(--err-bg); color: var(--err-text); border-color: var(--err-border); }
+
+    /* ===== 상단 헤더 ===== */
+    .topbar {
+      background: var(--navy);
+      color: #ffffff;
+      border-bottom: 3px solid var(--primary);
+      padding: 0.65rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .brand-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand-sub {
+      font-size: 0.78rem;
+      background: #1e3a5f;
+      border: 1px solid #60a5fa;
+      color: #e0f2fe;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .topbar-actions button {
+      background: #173a5c;
+      color: #ffffff;
+      border-color: #476c91;
+      min-height: 36px;
+      padding: 0.3rem 0.7rem;
+      font-size: 0.84rem;
+    }
+    .topbar-actions button:hover:not(:disabled) { background: #214e7a; }
+    .session-chip {
+      font-size: 0.8rem;
+      color: #e2e8f0;
+      padding: 0.25rem 0.55rem;
+      border: 1px solid #476c91;
+      border-radius: 4px;
+    }
+
+    /* ===== 서브 네비 & 반 컨트롤 ===== */
+    .subbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.6rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .nav-tab {
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      min-height: 40px;
+      padding: 0.45rem 0.95rem;
+    }
+    .nav-tab.active {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+    .class-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .class-bar select {
+      width: auto;
+      min-width: 130px;
+      min-height: 40px;
+    }
+
+    /* ===== 메인 컨텐츠 레이아웃 ===== */
+    .container {
+      max-width: 1680px;
+      margin: 0 auto;
+      padding: 0.9rem;
+    }
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr) 340px;
+      gap: 0.9rem;
+      align-items: start;
+    }
+    @media (max-width: 1220px) {
+      .workspace-grid { grid-template-columns: 250px minmax(0, 1fr); }
+      .right-col { grid-column: 1 / -1; }
+    }
+    @media (max-width: 860px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .panel-head {
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      padding: 0.65rem 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .panel-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--navy);
+    }
+    .panel-body {
+      padding: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    /* ===== 학생 명단 리스트 ===== */
+    .student-list {
+      max-height: 68vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .student-item {
+      width: 100%;
+      text-align: left;
+      padding: 0.6rem 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+    .student-item:hover { background: #f8fafc; border-color: var(--navy); }
+    .student-item.active {
+      background: #eff6ff;
+      border: 2px solid var(--primary);
+    }
+    .student-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .student-id {
+      font-family: ui-monospace, Consolas, monospace;
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--navy);
+    }
+    .student-name { font-weight: 700; font-size: 0.95rem; }
+    .student-meta {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+      display: flex;
+      justify-content: space-between;
+      gap: 0.35rem;
+    }
+
+    /* ===== 버튼 그룹 (영역 · 7단계 · 바이트 프리셋 · 7개 수정 버튼) ===== */
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+    .chip-btn {
+      min-height: 36px;
+      padding: 0.3rem 0.7rem;
+      font-size: 0.86rem;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+    }
+    .chip-btn.active {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+    .chip-btn.area-c.active {
+      background: #1e3a8a;
+      border-color: #1e3a8a;
+    }
+
+    .revise-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 0.4rem;
+    }
+    .revise-btn {
+      min-height: 40px;
+      padding: 0.45rem 0.6rem;
+      font-size: 0.84rem;
+      border: 1px solid var(--navy);
+      color: var(--navy);
+      background: #f8fafc;
+      text-align: center;
+    }
+    .revise-btn:hover:not(:disabled) {
+      background: var(--navy);
+      color: #ffffff;
+    }
+
+    /* ===== 배지 & 바이트 미터 ===== */
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      align-items: center;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.22rem 0.6rem;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-border); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+    .badge-err { background: var(--err-bg); color: var(--err-text); border-color: var(--err-border); }
+    .badge-info { background: #e0f2fe; color: #0c4a6e; border-color: #0284c7; }
+
+    .byte-meter {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: var(--radius);
+      padding: 0.6rem 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .byte-meter-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+    .byte-bar-track {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .byte-bar-fill {
+      height: 100%;
+      background: var(--primary);
+      width: 0%;
+      transition: width 0.15s;
+    }
+    .byte-bar-fill.ok { background: #16a34a; }
+    .byte-bar-fill.warn { background: #d97706; }
+    .byte-bar-fill.over { background: #dc2626; }
+
+    /* ===== 버전 카드 & 중복 상세 ===== */
+    .version-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      max-height: 44vh;
+      overflow-y: auto;
+    }
+    .version-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.65rem;
+      background: var(--surface-alt);
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .version-card.current {
+      border: 2px solid var(--primary);
+      background: #eff6ff;
+    }
+    .version-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+    .version-preview {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .dup-box {
+      border: 1px solid var(--err-border);
+      background: #fff5f5;
+      border-radius: var(--radius);
+      padding: 0.65rem;
+      font-size: 0.83rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .dup-item {
+      border-top: 1px dashed #fca5a5;
+      padding-top: 0.4rem;
+    }
+
+    /* ===== 테이블 (명단 관리) ===== */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.5rem 0.65rem;
+      text-align: left;
+    }
+    th {
+      background: var(--surface-alt);
+      color: var(--navy);
+      font-weight: 700;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.9rem;
+    }
+    @media (max-width: 900px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    .row-flex {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .row-between {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .section-label {
+      font-weight: 700;
+      font-size: 0.86rem;
+      color: var(--navy);
+      margin-bottom: 0.3rem;
+      display: block;
+    }
+    .muted { color: var(--text-sub); font-size: 0.83rem; }
+
+    /* ===== 토스트 & 로딩 ===== */
+    .toast {
+      position: fixed;
+      bottom: 1.2rem;
+      right: 1.2rem;
+      z-index: 999;
+      background: var(--navy);
+      color: #ffffff;
+      padding: 0.75rem 1.1rem;
+      border-radius: var(--radius);
+      border-left: 4px solid #60a5fa;
+      font-weight: 600;
+      font-size: 0.88rem;
+      max-width: 420px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    }
+    .toast.err { background: #7f1d1d; border-left-color: #fca5a5; }
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 950;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .loading-box {
+      background: #ffffff;
+      border: 2px solid var(--navy);
+      border-radius: 8px;
+      padding: 1.25rem 1.75rem;
+      font-weight: 700;
+      color: var(--navy);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <!-- ================= 1. 로그인 화면 ================= -->
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div class="login-head">
+        <h1>생활기록부 작성 보조 시스템</h1>
+        <p>고등학교 교사 전용 · 2022 개정 교육과정(세특·창체·행특)</p>
+      </div>
+      <form id="loginForm" class="login-body" autocomplete="off">
+        <div class="field">
+          <label for="gasUrlInput">Google Apps Script 웹앱 URL</label>
+          <input
+            id="gasUrlInput"
+            type="url"
+            required
+            placeholder="https://script.google.com/macros/s/.../exec"
+            autocomplete="off"
+          />
+          <div class="help">교사 본인 계정에 배포한 Apps Script 웹앱 주소만 입력하세요.</div>
+        </div>
+        <div class="field">
+          <label for="pinInput">교사 인증 PIN</label>
+          <input
+            id="pinInput"
+            type="password"
+            inputmode="numeric"
+            required
+            placeholder="교사 인증 PIN 입력"
+            autocomplete="off"
+          />
+          <div class="help">PIN 검증은 Apps Script 서버에서만 수행되며, 5회 연속 오입력 시 15분간 잠금됩니다.</div>
+        </div>
+        <div id="loginAlert" class="alert alert-err hidden"></div>
+        <button id="loginSubmitBtn" type="submit" class="btn-primary">보안 로그인</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= 2. 메인 앱 화면 ================= -->
+  <div id="appView" class="hidden">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-title">생활기록부 작성 보조 시스템</span>
+        <span class="brand-sub">NEIS 한글 3B · 2022 개정</span>
+      </div>
+      <div class="topbar-actions">
+        <span id="sessionTimerChip" class="session-chip">세션 유효</span>
+        <button id="fontScaleBtn" type="button" title="전자칠판/태블릿용 큰 글씨 전환">화면: 표준</button>
+        <button id="refreshClassBtn" type="button">서버 동기화</button>
+        <button id="clearCacheBtn" type="button">로컬 캐시 비우기</button>
+        <button id="logoutBtn" type="button">로그아웃</button>
+      </div>
+    </header>
+
+    <div class="subbar">
+      <div class="nav-tabs" role="tablist">
+        <button class="nav-tab active" data-tab="workspace" type="button">세특·창체·행특 작성</button>
+        <button class="nav-tab" data-tab="roster" type="button">반별 명단·진로 관리</button>
+        <button class="nav-tab" data-tab="settings" type="button">대학 기준(서울대·동국대) 및 설정</button>
+      </div>
+      <div class="class-bar">
+        <label for="classSelect" style="font-weight:700;font-size:0.86rem;">담당 반</label>
+        <select id="classSelect" aria-label="담당 반 선택"></select>
+        <button id="addClassBtn" type="button" class="btn-sm">+ 반 추가</button>
+        <select id="providerSelect" aria-label="AI 모델 선택" title="서버에 등록된 LLM 선택"></select>
+        <button id="exportCsvBtn" type="button" class="btn-sm">CSV 다운로드</button>
+        <button id="exportTxtBtn" type="button" class="btn-sm">TXT 다운로드</button>
+      </div>
+    </div>
+
+    <main class="container">
+      <!-- ===== TAB 1: 작성 작업대 ===== -->
+      <section id="tab-workspace">
+        <div id="noClassBanner" class="alert alert-warn hidden" style="margin-bottom:0.85rem;">
+          아직 생성된 반이 없습니다. 상단의 <strong>[+ 반 추가]</strong> 버튼으로 반을 생성하면 Google Sheets에 반별 시트(Roster_1반, Entries_1반, Drafts_1반 등)가 자동 분리 생성됩니다.
+        </div>
+
+        <div class="workspace-grid">
+          <!-- 좌측: 학생 명단 -->
+          <aside class="panel">
+            <div class="panel-head">
+              <span class="panel-title">학생 명단 (<span id="rosterCountLabel">0</span>명)</span>
+              <span id="currentClassBadge" class="badge badge-info">-</span>
+            </div>
+            <div class="panel-body">
+              <input id="studentSearchInput" type="text" placeholder="학번 또는 이름 검색" />
+              <div id="studentList" class="student-list"></div>
+            </div>
+          </aside>
+
+          <!-- 중앙: 수행활동 입력 및 세특 편집기 -->
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title" id="selectedStudentTitle">학생을 선택하세요</span>
+              <div class="row-flex">
+                <span id="selectedCareerBadge" class="badge badge-info hidden">진로 메모 있음(은근 반영)</span>
+              </div>
+            </div>
+            <div class="panel-body">
+              <!-- 영역 선택 -->
+              <div>
+                <span class="section-label">1. 작성 영역 (2022 개정 교육과정 · 창체 · 행특)</span>
+                <div id="areaBtnGroup" class="chip-group"></div>
+              </div>
+
+              <!-- 7단계 수준 & 목표 바이트 프리셋 -->
+              <div class="two-col">
+                <div>
+                  <span class="section-label">2. 성취·수행 수준 (7단계)</span>
+                  <div id="levelBtnGroup" class="chip-group"></div>
+                </div>
+                <div>
+                  <span class="section-label">3. 목표 바이트 프리셋 (NEIS 한글 3B 기준 · 유연 허용)</span>
+                  <div id="bytePresetGroup" class="chip-group"></div>
+                </div>
+              </div>
+
+              <!-- 선택 학생 진로 빠른 확인/편집 -->
+              <div class="row-flex" style="background:var(--surface-alt);border:1px solid var(--border);padding:0.55rem 0.7rem;border-radius:6px;">
+                <label for="quickCareerInput" style="font-weight:700;font-size:0.84rem;white-space:nowrap;">진로(선택·알면 입력):</label>
+                <input id="quickCareerInput" type="text" style="flex:1;min-width:180px;min-height:36px;" placeholder="예: 의생명 데이터 분석, 건축 구조 설계 등 (직접 직업명·학과명은 초안에 미노출)" />
+                <button id="saveQuickCareerBtn" type="button" class="btn-sm">진로 저장</button>
+              </div>
+
+              <!-- 학생 수행활동 입력 -->
+              <div>
+                <div class="row-between" style="margin-bottom:0.3rem;">
+                  <span class="section-label" style="margin:0;">4. 학생 수행활동·관찰 기록 원문</span>
+                  <div id="activitySearchBadgeWrap" class="badge-row"></div>
+                </div>
+                <textarea
+                  id="activityTextarea"
+                  rows="5"
+                  placeholder="학생이 수업·수행평가·탐구에서 직접 실행하고 관찰한 활동 사실, 질문, 계산·실험·구현·발표 내용 등을 입력하세요."
+                ></textarea>
+                <div class="row-between" style="margin-top:0.45rem;">
+                  <span class="muted">검색 의존 기록이 많아도 자동 삭제하지 않으며, 경고 배지만 표시합니다.</span>
+                  <div class="row-flex">
+                    <button id="saveEntryBtn" type="button">활동 기록만 저장</button>
+                    <button id="generateDraftBtn" type="button" class="btn-primary">세특 초안 생성 (새 버전)</button>
+                  </div>
+                </div>
+              </div>
+
+              <hr style="border:none;border-top:1px solid var(--border);margin:0.15rem 0;" />
+
+              <!-- 세특 초안 편집 & NEIS 바이트 미터 -->
+              <div>
+                <div class="row-between" style="margin-bottom:0.35rem;">
+                  <span class="section-label" style="margin:0;">5. 세특 초안 (명사형 종결 어미 기본 · <span id="editingVersionTag">미저장</span>)</span>
+                  <div class="row-flex">
+                    <button id="copyDraftBtn" type="button" class="btn-sm">본문 복사</button>
+                    <button id="checkDupBtn" type="button" class="btn-sm">중복 정밀검사</button>
+                    <button id="saveManualVersionBtn" type="button" class="btn-sm btn-accent">현재 편집본 새 버전 저장</button>
+                  </div>
+                </div>
+
+                <!-- 바이트 계산기 -->
+                <div class="byte-meter" style="margin-bottom:0.45rem;">
+                  <div class="byte-meter-top">
+                    <span id="byteCountSummary">0 / 900 바이트 (0자)</span>
+                    <span id="byteStatusBadge" class="badge badge-info">대기</span>
+                  </div>
+                  <div class="byte-bar-track"><div id="byteBarFill" class="byte-bar-fill"></div></div>
+                </div>
+
+                <!-- 실시간 품질/경고 배지 -->
+                <div id="draftBadgeRow" class="badge-row" style="margin-bottom:0.45rem;"></div>
+
+                <textarea
+                  id="draftTextarea"
+                  rows="7"
+                  placeholder="초안을 생성하거나 직접 작성하면 실시간 NEIS 바이트(한글 3바이트), 중복 여부, 검색 의존 여부, 명사형 종결 어미를 점검합니다."
+                ></textarea>
+              </div>
+
+              <!-- 7개 원클릭 수정 버튼 & 자유 수정 피드백 -->
+              <div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:6px;padding:0.75rem;display:flex;flex-direction:column;gap:0.6rem;">
+                <span class="section-label" style="margin:0;">6. 원클릭 수정 버튼 (클릭 시 새 버전으로 자동 저장)</span>
+                <div id="revisePresetGrid" class="revise-grid"></div>
+                <div class="row-flex">
+                  <input
+                    id="freeFeedbackInput"
+                    type="text"
+                    style="flex:1;min-width:220px;"
+                    placeholder="자유 수정 피드백 입력 (예: 삼각함수 모델링 과정을 더 구체적으로 강조하고 마지막 문장을 간결하게)"
+                  />
+                  <button id="applyFeedbackBtn" type="button" class="btn-primary">자유 피드백 반영 수정</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 우측: 버전 관리 & 중복/품질 검사 리포트 -->
+          <aside class="panel right-col">
+            <div class="panel-head">
+              <span class="panel-title">버전 기록 (V1, V2…)</span>
+              <span id="versionCountBadge" class="badge badge-info">0개</span>
+            </div>
+            <div class="panel-body">
+              <div id="versionList" class="version-list">
+                <div class="muted">학생과 영역을 선택하면 저장된 버전 목록이 표시됩니다.</div>
+              </div>
+
+              <hr style="border:none;border-top:1px solid var(--border);margin:0.1rem 0;" />
+
+              <div>
+                <span class="section-label">중복 검사 및 품질 진단 (영역 간 · 문장 간)</span>
+                <div id="diagnosticsPanel" class="muted">초안을 작성하거나 선택하면 자동 검사 결과가 표시됩니다.</div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ===== TAB 2: 반별 명단·진로 관리 ===== -->
+      <section id="tab-roster" class="hidden">
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">명단 일괄 붙여넣기 (<span id="rosterTabClassName">-</span>)</span>
+            </div>
+            <div class="panel-body">
+              <div class="muted">
+                엑셀/NEIS에서 복사해 바로 붙여넣으세요. 한 줄에 <strong>학번, 이름, 진로(선택)</strong> 순으로 입력합니다. (탭·쉼표·공백 구분 자동 인식)
+              </div>
+              <textarea
+                id="bulkRosterTextarea"
+                rows="10"
+                placeholder="20101&#9;김민수&#9;인공지능 데이터 분석&#10;20102&#9;이서연&#10;20103, 박지훈, 기계 시스템 설계"
+              ></textarea>
+              <div class="row-between">
+                <span id="bulkPreviewCount" class="muted">인식된 학생: 0명</span>
+                <div class="row-flex">
+                  <button id="bulkMergeBtn" type="button" class="btn-primary">기존 명단에 병합 저장</button>
+                  <button id="bulkReplaceBtn" type="button" class="btn-danger">현재 반 전체 교체</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">개별 학생 추가 / 수정</span>
+            </div>
+            <div class="panel-body">
+              <div class="field">
+                <label for="singleStudentId">학번</label>
+                <input id="singleStudentId" type="text" placeholder="예: 20101" />
+              </div>
+              <div class="field">
+                <label for="singleStudentName">이름</label>
+                <input id="singleStudentName" type="text" placeholder="예: 홍길동" />
+              </div>
+              <div class="field">
+                <label for="singleStudentCareer">진로 (선택 사항 · 알면 입력)</label>
+                <input id="singleStudentCareer" type="text" placeholder="세특 생성 시 직접 직업명·학과명 없이 맥락만 은근히 반영됩니다." />
+              </div>
+              <div class="row-flex">
+                <button id="saveSingleStudentBtn" type="button" class="btn-primary">학생 저장</button>
+                <button id="clearSingleStudentBtn" type="button">입력 초기화</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:0.9rem;">
+          <div class="panel-head">
+            <span class="panel-title">현재 반 등록 명단</span>
+            <span id="rosterTableCount" class="badge badge-info">0명</span>
+          </div>
+          <div class="panel-body">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:120px;">학번</th>
+                    <th style="width:140px;">이름</th>
+                    <th>진로 (선택)</th>
+                    <th style="width:150px;">관리</th>
+                  </tr>
+                </thead>
+                <tbody id="rosterTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== TAB 3: 대학 기준 및 설정 ===== -->
+      <section id="tab-settings" class="hidden">
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">대학 세특 평가 기준 원문 (최우선 반영)</span>
+            </div>
+            <div class="panel-body">
+              <div class="alert alert-ok" style="font-weight:500;">
+                교사가 아래에 직접 붙여넣거나 불러온 <strong>서울대학교·동국대학교 세특 기준 원문</strong>이 모든 세특 생성·수정 프롬프트의 최우선 지침으로 적용됩니다.
+              </div>
+
+              <div class="field">
+                <div class="row-between" style="margin-bottom:0.35rem;">
+                  <label for="snuGuidelineInput" style="margin:0;">서울대학교 세특 기준 원문</label>
+                  <label class="btn-sm" style="border:1px solid var(--border-strong);border-radius:6px;padding:0.25rem 0.6rem;cursor:pointer;background:#fff;font-weight:600;">
+                    파일 불러오기(.txt/.md)
+                    <input type="file" accept=".txt,.md" data-target="snuGuidelineInput" class="guideline-file-input hidden" />
+                  </label>
+                </div>
+                <textarea id="snuGuidelineInput" rows="7" placeholder="서울대학교 입학처 학생부종합전형 안내서·세특 평가 기준 원문을 그대로 붙여넣으세요."></textarea>
+              </div>
+
+              <div class="field">
+                <div class="row-between" style="margin-bottom:0.35rem;">
+                  <label for="donggukGuidelineInput" style="margin:0;">동국대학교 세특 기준 원문</label>
+                  <label class="btn-sm" style="border:1px solid var(--border-strong);border-radius:6px;padding:0.25rem 0.6rem;cursor:pointer;background:#fff;font-weight:600;">
+                    파일 불러오기(.txt/.md)
+                    <input type="file" accept=".txt,.md" data-target="donggukGuidelineInput" class="guideline-file-input hidden" />
+                  </label>
+                </div>
+                <textarea id="donggukGuidelineInput" rows="7" placeholder="동국대학교 입학처 학생부종합전형 가이드북·세특 기준 원문을 그대로 붙여넣으세요."></textarea>
+              </div>
+
+              <div class="field">
+                <label for="customGuidelineInput">학교·교사 자체 추가 지침 (선택)</label>
+                <textarea id="customGuidelineInput" rows="4" placeholder="학교 기재요령, 금칙어, 교과별 강조 사항 등을 입력하세요."></textarea>
+              </div>
+
+              <div class="row-flex">
+                <div class="field" style="flex:1;min-width:150px;">
+                  <label for="schoolYearInput">학년도</label>
+                  <input id="schoolYearInput" type="text" placeholder="2026" />
+                </div>
+                <div class="field" style="flex:1;min-width:180px;">
+                  <label for="defaultProviderSelect">기본 AI 모델</label>
+                  <select id="defaultProviderSelect">
+                    <option value="gemini">Gemini (기본)</option>
+                    <option value="claude">Claude</option>
+                    <option value="openai">ChatGPT</option>
+                  </select>
+                </div>
+              </div>
+
+              <button id="saveSettingsBtn" type="button" class="btn-primary">대학 기준 및 설정 서버 저장</button>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:0.9rem;">
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-title">서버 LLM API 키 연결 상태 (키 값 비노출)</span>
+              </div>
+              <div class="panel-body">
+                <div id="providerStatusList" style="display:flex;flex-direction:column;gap:0.5rem;"></div>
+                <div class="muted">
+                  API 키는 Apps Script 프로젝트의 <strong>프로젝트 설정 &gt; 스크립트 속성(ScriptProperties)</strong>에만 저장되며 브라우저로 절대 전송되지 않습니다.
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-title">교사 로그인 PIN 변경</span>
+              </div>
+              <div class="panel-body">
+                <div class="field">
+                  <label for="currentPinInput">현재 PIN</label>
+                  <input id="currentPinInput" type="password" inputmode="numeric" autocomplete="off" />
+                </div>
+                <div class="field">
+                  <label for="newPinInput">새 PIN (4자리 이상)</label>
+                  <input id="newPinInput" type="password" inputmode="numeric" autocomplete="off" />
+                </div>
+                <div class="field">
+                  <label for="confirmPinInput">새 PIN 확인</label>
+                  <input id="confirmPinInput" type="password" inputmode="numeric" autocomplete="off" />
+                </div>
+                <button id="changePinBtn" type="button" class="btn-primary">PIN 안전 변경 (서버 해시 갱신)</button>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-title">연결 및 로컬 캐시 관리</span>
+              </div>
+              <div class="panel-body">
+                <div class="field">
+                  <label for="settingsGasUrl">현재 연결된 Apps Script 웹앱 URL</label>
+                  <input id="settingsGasUrl" type="url" readonly style="background:#f8fafc;" />
+                </div>
+                <div class="row-flex">
+                  <button id="clearCurrentClassCacheBtn" type="button">현재 반 캐시 삭제</button>
+                  <button id="clearAllCacheBtn" type="button" class="btn-danger">모든 반 로컬 캐시 삭제</button>
+                </div>
+                <div class="muted">공용 교무실 PC나 전자칠판에서 사용 후에는 반드시 [로컬 캐시 비우기] 및 [로그아웃]을 실행하세요.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 로딩 오버레이 & 토스트 -->
+  <div id="loadingOverlay" class="loading-overlay hidden">
+    <div id="loadingText" class="loading-box">처리 중입니다...</div>
+  </div>
+  <div id="toastEl" class="toast hidden"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ================= 상수 및 상태 ================= */
+      const AREAS = ['대수', '인공지능수학', '미적분Ⅰ', '기하', '자율', '진로', '행동특성', '동아리활동'];
+      const SUBJECT_AREAS = ['대수', '인공지능수학', '미적분Ⅰ', '기하'];
+      const LEVELS = ['최하', '하', '중하', '중중', '중상', '상', '최상'];
+      const BYTE_PRESETS = [300, 600, 900, 1200, 1500];
+      const REVISION_BUTTONS = [
+        { key: 'expand', label: '1) 늘려줘' },
+        { key: 'shorten', label: '2) 줄여줘' },
+        { key: 'levelUp', label: '3) 수준 높여줘' },
+        { key: 'levelDown', label: '4) 수준 낮춰줘' },
+        { key: 'actionFocus', label: '5) 실행·탐구 중심 강화(검색 축소)' },
+        { key: 'subtleCareer', label: '6) 진로 은근히 반영' },
+        { key: 'addEvidence', label: '7) 근거·사례 보강' }
+      ];
+
+      const STORAGE_PREFIX = 'neis_saeteuk_v1::';
+      const SESSION_TOKEN_KEY = STORAGE_PREFIX + 'session_token';
+      const SESSION_EXP_KEY = STORAGE_PREFIX + 'session_expires';
+      const GAS_URL_KEY = STORAGE_PREFIX + 'gas_url';
+      const FONT_SCALE_KEY = STORAGE_PREFIX + 'font_scale';
+      const LAST_CLASS_KEY = STORAGE_PREFIX + 'last_class';
+
+      const state = {
+        gasUrl: '',
+        token: '',
+        expiresAt: 0,
+        lockTimerId: null,
+        sessionTimerId: null,
+        classes: [],
+        currentClass: '',
+        providers: {
+          gemini: { available: false, model: '' },
+          claude: { available: false, model: '' },
+          openai: { available: false, model: '' }
+        },
+        selectedProvider: 'gemini',
+        settings: {
+          schoolYear: String(new Date().getFullYear()),
+          defaultProvider: 'gemini',
+          snuGuideline: '',
+          donggukGuideline: '',
+          customGuideline: ''
+        },
+        roster: [],
+        entries: [],
+        drafts: [],
+        selectedStudentId: '',
+        selectedArea: '대수',
+        selectedLevel: '중중',
+        targetBytes: 900,
+        activeVersionId: '',
+        lastDiagnostics: null
+      };
+
+      const $ = function (id) { return document.getElementById(id); };
+
+      /* ================= 유틸리티 ================= */
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      let toastTimer = null;
+      function showToast(msg, isError) {
+        const el = $('toastEl');
+        el.textContent = msg;
+        el.classList.toggle('err', Boolean(isError));
+        el.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.add('hidden'); }, 3400);
+      }
+
+      function setLoading(active, text) {
+        $('loadingText').textContent = text || '처리 중입니다...';
+        $('loadingOverlay').classList.toggle('hidden', !active);
+      }
+
+      function formatDateTime(iso) {
+        if (!iso) return '';
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return iso;
+        const pad = function (n) { return (n < 10 ? '0' : '') + n; };
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
+          + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+      }
+
+      /* ================= NEIS 바이트 계산 및 실시간 품질 분석 ================= */
+      function calcNeisBytes(str) {
+        const normalized = String(str || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+        let bytes = 0;
+        for (let i = 0; i < normalized.length; i++) {
+          const code = normalized.charCodeAt(i);
+          if (code === 10) bytes += 2;
+          else if (code <= 127) bytes += 1;
+          else bytes += 3;
+        }
+        return bytes;
+      }
+
+      function detectSearchDependency(text) {
+        const src = String(text || '');
+        const searchTerms = [
+          '검색', '인터넷', '구글', '네이버', '위키', '블로그', '유튜브', '기사',
+          '자료 조사', '자료조사', '자료 수집', '자료수집', '찾아봄', '찾아보', '알아봄',
+          '알아보', '정리함', '요약함', 'GPT', 'ChatGPT', '챗GPT', 'AI에게', 'AI로'
+        ];
+        const actionTerms = [
+          '직접', '실험', '구현', '코딩', '작성', '증명', '유도', '측정', '관찰',
+          '제작', '설계', '모델링', '시뮬레이션', '비교 분석', '검증', '산출', '토론', '발표', '도출'
+        ];
+        const lower = src.toLowerCase();
+        const searchHits = searchTerms.filter(function (t) { return lower.indexOf(t.toLowerCase()) !== -1; });
+        const actionHits = actionTerms.filter(function (t) { return src.indexOf(t) !== -1; });
+        return {
+          warning: searchHits.length >= 2 || (searchHits.length >= 1 && actionHits.length === 0),
+          searchHits: searchHits,
+          actionHits: actionHits
+        };
+      }
+
+      function detectCareerLeak(draftText, career) {
+        const c = String(career || '').trim();
+        if (!c) return { warning: false, matchedTerms: [] };
+        const terms = c.split(/[\s,\/·()]+/).filter(function (t) { return t.length >= 2; });
+        const matched = terms.filter(function (t) { return draftText.indexOf(t) !== -1; });
+        return { warning: matched.length > 0, matchedTerms: matched };
+      }
+
+      function splitSentences(text) {
+        return String(text || '')
+          .replace(/([.!?])\s+/g, '$1\n')
+          .split(/\n+/)
+          .map(function (s) { return s.trim(); })
+          .filter(function (s) { return s.length >= 8; });
+      }
+
+      function makeNgrams(sentence, n) {
+        const clean = String(sentence || '').replace(/[^가-힣a-zA-Z0-9]/g, '').toLowerCase();
+        const set = {};
+        if (clean.length < n) {
+          if (clean) set[clean] = true;
+          return set;
+        }
+        for (let i = 0; i <= clean.length - n; i++) {
+          set[clean.slice(i, i + n)] = true;
+        }
+        return set;
+      }
+
+      function jaccardSim(a, b) {
+        const ka = Object.keys(a);
+        const kb = Object.keys(b);
+        if (!ka.length || !kb.length) return 0;
+        let inter = 0;
+        for (let i = 0; i < ka.length; i++) {
+          if (b[ka[i]]) inter++;
+        }
+        const uni = ka.length + kb.length - inter;
+        return uni ? inter / uni : 0;
+      }
+
+      function getLatestOtherAreaDrafts(studentId, currentArea) {
+        const byArea = {};
+        for (let i = 0; i < state.drafts.length; i++) {
+          const d = state.drafts[i];
+          if (d.studentId !== studentId || d.area === currentArea) continue;
+          if (!byArea[d.area] || d.versionNum > byArea[d.area].versionNum) {
+            byArea[d.area] = d;
+          }
+        }
+        return Object.keys(byArea).map(function (k) { return byArea[k]; });
+      }
+
+      function runLocalDiagnostics(draftText, activityText, career) {
+        const sentences = splitSentences(draftText);
+        const intraDuplicates = [];
+        const crossAreaDuplicates = [];
+
+        for (let i = 0; i < sentences.length; i++) {
+          const ngA = makeNgrams(sentences[i], 3);
+          for (let j = i + 1; j < sentences.length; j++) {
+            const sim = jaccardSim(ngA, makeNgrams(sentences[j], 3));
+            if (sim >= 0.42) {
+              intraDuplicates.push({
+                sentenceA: sentences[i],
+                sentenceB: sentences[j],
+                similarity: Math.round(sim * 100)
+              });
+            }
+          }
+        }
+
+        const others = state.selectedStudentId
+          ? getLatestOtherAreaDrafts(state.selectedStudentId, state.selectedArea)
+          : [];
+        for (let k = 0; k < others.length; k++) {
+          const otherSents = splitSentences(others[k].content);
+          for (let a = 0; a < sentences.length; a++) {
+            const ngCur = makeNgrams(sentences[a], 3);
+            for (let b = 0; b < otherSents.length; b++) {
+              const sim = jaccardSim(ngCur, makeNgrams(otherSents[b], 3));
+              if (sim >= 0.38) {
+                crossAreaDuplicates.push({
+                  area: others[k].area,
+                  versionLabel: others[k].versionLabel,
+                  similarity: Math.round(sim * 100),
+                  matchedCurrent: sentences[a],
+                  matchedOther: otherSents[b]
+                });
+              }
+            }
+          }
+        }
+
+        const nonNominalCount = sentences.filter(function (s) {
+          return /(습니다|입니다|한다|했다|이다|였다|해요|에요|어요|아요)[.!?]?$/.test(s);
+        }).length;
+
+        return {
+          byteCount: calcNeisBytes(draftText),
+          charCount: String(draftText || '').length,
+          searchDependency: detectSearchDependency(activityText + '\n' + draftText),
+          careerLeak: detectCareerLeak(draftText, career),
+          nonNominalCount: nonNominalCount,
+          intraDuplicates: intraDuplicates.slice(0, 8),
+          crossAreaDuplicates: crossAreaDuplicates.slice(0, 12)
+        };
+      }
+
+      /* ================= 반별 분리 로컬 캐시 ================= */
+      function classCacheKey(className) {
+        return STORAGE_PREFIX + 'class::' + encodeURIComponent(className);
+      }
+
+      function saveClassCache(className, data) {
+        if (!className) return;
+        try {
+          localStorage.setItem(classCacheKey(className), JSON.stringify({
+            className: className,
+            roster: data.roster || [],
+            entries: data.entries || [],
+            drafts: data.drafts || [],
+            cachedAt: Date.now()
+          }));
+        } catch (_) {}
+      }
+
+      function loadClassCache(className) {
+        if (!className) return null;
+        try {
+          const raw = localStorage.getItem(classCacheKey(className));
+          return raw ? JSON.parse(raw) : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function clearClassCache(className) {
+        if (className) {
+          localStorage.removeItem(classCacheKey(className));
+        } else {
+          const toDelete = [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.indexOf(STORAGE_PREFIX + 'class::') === 0) toDelete.push(k);
+          }
+          toDelete.forEach(function (k) { localStorage.removeItem(k); });
+        }
+      }
+
+      /* ================= Apps Script API 클라이언트 ================= */
+      async function apiCall(action, data, options) {
+        const opts = options || {};
+        const url = opts.gasUrl || state.gasUrl;
+        if (!url) throw new Error('Apps Script 웹앱 URL이 설정되지 않았습니다.');
+
+        const bodyObj = Object.assign({ action: action }, data || {});
+        if (!opts.public) {
+          bodyObj.token = state.token;
+          bodyObj.headers = { Authorization: 'Bearer ' + state.token };
+        }
+
+        // Google Apps Script CORS 정책상 preflight를 피하기 위해 text/plain;charset=utf-8 사용
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(bodyObj),
+          redirect: 'follow'
+        });
+
+        if (!res.ok) {
+          throw new Error('서버 응답 오류 (HTTP ' + res.status + ')');
+        }
+        const json = await res.json();
+        if (!json.ok && json.code === 'UNAUTHORIZED' && !opts.public) {
+          handleForcedLogout('세션이 만료되었습니다. 다시 로그인해 주세요.');
+          throw new Error(json.error || '세션 만료');
+        }
+        return json;
+      }
+
+      /* ================= 인증 · 잠금 카운트다운 · 세션 타이머 ================= */
+      function showLoginError(msg) {
+        const box = $('loginAlert');
+        box.textContent = msg;
+        box.classList.remove('hidden');
+      }
+
+      function startLockCountdown(seconds) {
+        if (state.lockTimerId) clearInterval(state.lockTimerId);
+        let remain = Math.max(0, Math.floor(seconds));
+        const btn = $('loginSubmitBtn');
+        const render = function () {
+          if (remain <= 0) {
+            clearInterval(state.lockTimerId);
+            state.lockTimerId = null;
+            btn.disabled = false;
+            showLoginError('잠금이 해제되었습니다. 다시 로그인을 시도할 수 있습니다.');
+            return;
+          }
+          const m = Math.floor(remain / 60);
+          const s = remain % 60;
+          btn.disabled = true;
+          showLoginError(
+            'PIN 5회 연속 오입력으로 로그인 일시 잠금 상태입니다. (남은 잠금 시간: '
+            + m + '분 ' + (s < 10 ? '0' : '') + s + '초)'
+          );
+          remain--;
+        };
+        render();
+        state.lockTimerId = setInterval(render, 1000);
+      }
+
+      function startSessionTimer() {
+        if (state.sessionTimerId) clearInterval(state.sessionTimerId);
+        const update = function () {
+          const leftMs = state.expiresAt - Date.now();
+          if (leftMs <= 0) {
+            handleForcedLogout('세션 유효시간이 만료되었습니다. 다시 로그인해 주세요.');
+            return;
+          }
+          const mins = Math.ceil(leftMs / 60000);
+          $('sessionTimerChip').textContent = '세션 남은 시간 ' + mins + '분';
+        };
+        update();
+        state.sessionTimerId = setInterval(update, 30000);
+      }
+
+      function handleForcedLogout(reason) {
+        if (state.sessionTimerId) clearInterval(state.sessionTimerId);
+        state.token = '';
+        state.expiresAt = 0;
+        sessionStorage.removeItem(SESSION_TOKEN_KEY);
+        sessionStorage.removeItem(SESSION_EXP_KEY);
+        $('appView').classList.add('hidden');
+        $('loginView').classList.remove('hidden');
+        $('pinInput').value = '';
+        if (reason) showLoginError(reason);
+      }
+
+      async function onLoginSubmit(e) {
+        e.preventDefault();
+        const url = $('gasUrlInput').value.trim();
+        const pin = $('pinInput').value.trim();
+        if (!url || !pin) return;
+
+        $('loginAlert').classList.add('hidden');
+        setLoading(true, '서버에서 PIN을 검증하는 중입니다...');
+        try {
+          const res = await apiCall('login', { pin: pin }, { gasUrl: url, public: true });
+          if (!res.ok) {
+            if (res.locked && res.lockRemainingSec) {
+              startLockCountdown(res.lockRemainingSec);
+            } else {
+              const suffix = typeof res.remainingAttempts === 'number'
+                ? ' [남은 시도: ' + res.remainingAttempts + '/' + (res.maxAttempts || 5) + '회]'
+                : '';
+              showLoginError((res.error || '로그인에 실패했습니다.') + suffix);
+            }
+            $('pinInput').value = '';
+            return;
+          }
+
+          state.gasUrl = url;
+          state.token = res.token;
+          state.expiresAt = res.expiresAt;
+          localStorage.setItem(GAS_URL_KEY, url);
+          sessionStorage.setItem(SESSION_TOKEN_KEY, res.token);
+          sessionStorage.setItem(SESSION_EXP_KEY, String(res.expiresAt));
+          $('pinInput').value = '';
+
+          await enterAppAfterAuth();
+        } catch (err) {
+          showLoginError('서버 연결 오류: ' + err.message);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function enterAppAfterAuth() {
+        $('loginView').classList.add('hidden');
+        $('appView').classList.remove('hidden');
+        $('settingsGasUrl').value = state.gasUrl;
+        startSessionTimer();
+        await loadBootstrap();
+      }
+
+      /* ================= 초기 데이터 & 반 로드 ================= */
+      async function loadBootstrap() {
+        setLoading(true, '환경 설정과 반 목록을 불러오는 중입니다...');
+        try {
+          const res = await apiCall('getBootstrap');
+          if (!res.ok) throw new Error(res.error || '초기 데이터 로드 실패');
+
+          state.classes = res.classes || [];
+          state.providers = res.providers || state.providers;
+          state.settings = Object.assign(state.settings, res.settings || {});
+          state.selectedProvider = pickAvailableProvider(state.settings.defaultProvider || 'gemini');
+
+          renderProviderControls();
+          renderSettingsForm();
+          renderClassSelector();
+
+          const savedClass = localStorage.getItem(LAST_CLASS_KEY) || '';
+          const defaultClass = res.defaultClass || '1반';
+          const targetClass = state.classes.indexOf(savedClass) !== -1
+            ? savedClass
+            : (state.classes.indexOf(defaultClass) !== -1 ? defaultClass : (state.classes[0] || ''));
+
+          if (targetClass) {
+            await selectClass(targetClass, true);
+          } else {
+            state.currentClass = '';
+            state.roster = [];
+            state.entries = [];
+            state.drafts = [];
+            $('noClassBanner').classList.remove('hidden');
+            renderWorkspace();
+            renderRosterTab();
+          }
+        } catch (err) {
+          showToast(err.message, true);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      function pickAvailableProvider(preferred) {
+        if (state.providers[preferred] && state.providers[preferred].available) return preferred;
+        const order = ['gemini', 'claude', 'openai'];
+        for (let i = 0; i < order.length; i++) {
+          if (state.providers[order[i]] && state.providers[order[i]].available) return order[i];
+        }
+        return 'gemini';
+      }
+
+      async function selectClass(className, fetchRemote) {
+        if (!className) return;
+        state.currentClass = className;
+        localStorage.setItem(LAST_CLASS_KEY, className);
+        $('classSelect').value = className;
+        $('noClassBanner').classList.add('hidden');
+
+        // 반별 분리 캐시 우선 표시
+        const cached = loadClassCache(className);
+        if (cached) {
+          state.roster = cached.roster || [];
+          state.entries = cached.entries || [];
+          state.drafts = cached.drafts || [];
+          ensureSelectedStudent();
+          renderWorkspace();
+          renderRosterTab();
+        }
+
+        if (fetchRemote !== false) {
+          setLoading(true, className + ' 데이터를 불러오는 중입니다...');
+          try {
+            const res = await apiCall('getClassData', { className: className });
+            if (!res.ok) throw new Error(res.error || '반 데이터 로드 실패');
+            state.roster = res.roster || [];
+            state.entries = res.entries || [];
+            state.drafts = res.drafts || [];
+            saveClassCache(className, res);
+            ensureSelectedStudent();
+            renderWorkspace();
+            renderRosterTab();
+          } catch (err) {
+            showToast(err.message, true);
+          } finally {
+            setLoading(false);
+          }
+        }
+      }
+
+      function ensureSelectedStudent() {
+        const exists = state.roster.some(function (s) { return s.studentId === state.selectedStudentId; });
+        if (!exists) {
+          state.selectedStudentId = state.roster.length ? state.roster[0].studentId : '';
+        }
+      }
+
+      /* ================= 렌더링 ================= */
+      function renderClassSelector() {
+        const sel = $('classSelect');
+        sel.innerHTML = '';
+        if (!state.classes.length) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = '반 없음';
+          sel.appendChild(opt);
+          return;
+        }
+        state.classes.forEach(function (c) {
+          const opt = document.createElement('option');
+          opt.value = c;
+          opt.textContent = c;
+          if (c === state.currentClass) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      }
+
+      function renderProviderControls() {
+        const labels = { gemini: 'Gemini (기본)', claude: 'Claude', openai: 'ChatGPT' };
+        const sel = $('providerSelect');
+        sel.innerHTML = '';
+        ['gemini', 'claude', 'openai'].forEach(function (p) {
+          const info = state.providers[p] || { available: false, model: '' };
+          const opt = document.createElement('option');
+          opt.value = p;
+          opt.disabled = !info.available;
+          opt.textContent = labels[p] + (info.available ? '' : ' [미설정]');
+          if (p === state.selectedProvider) opt.selected = true;
+          sel.appendChild(opt);
+        });
+
+        const statusWrap = $('providerStatusList');
+        statusWrap.innerHTML = ['gemini', 'claude', 'openai'].map(function (p) {
+          const info = state.providers[p] || { available: false, model: '' };
+          return '<div class="row-between" style="border:1px solid var(--border);padding:0.55rem 0.7rem;border-radius:6px;">'
+            + '<div><strong>' + escapeHtml(labels[p]) + '</strong> <span class="muted">(' + escapeHtml(info.model || '-') + ')</span></div>'
+            + '<span class="badge ' + (info.available ? 'badge-ok' : 'badge-warn') + '">'
+            + (info.available ? 'API 키 연결됨' : '미설정') + '</span></div>';
+        }).join('');
+      }
+
+      function renderStaticButtonGroups() {
+        $('areaBtnGroup').innerHTML = AREAS.map(function (a) {
+          const isSubj = SUBJECT_AREAS.indexOf(a) !== -1;
+          return '<button type="button" class="chip-btn ' + (isSubj ? 'area-s' : 'area-c') + '" data-area="' + escapeHtml(a) + '">' + escapeHtml(a) + '</button>';
+        }).join('');
+
+        $('levelBtnGroup').innerHTML = LEVELS.map(function (lv) {
+          return '<button type="button" class="chip-btn" data-level="' + escapeHtml(lv) + '">' + escapeHtml(lv) + '</button>';
+        }).join('');
+
+        $('bytePresetGroup').innerHTML = BYTE_PRESETS.map(function (b) {
+          return '<button type="button" class="chip-btn" data-bytes="' + b + '">' + b + 'B</button>';
+        }).join('');
+
+        $('revisePresetGrid').innerHTML = REVISION_BUTTONS.map(function (r) {
+          return '<button type="button" class="revise-btn" data-preset="' + escapeHtml(r.key) + '">' + escapeHtml(r.label) + '</button>';
+        }).join('');
+      }
+
+      function syncChipActiveStates() {
+        document.querySelectorAll('#areaBtnGroup [data-area]').forEach(function (btn) {
+          btn.classList.toggle('active', btn.dataset.area === state.selectedArea);
+        });
+        document.querySelectorAll('#levelBtnGroup [data-level]').forEach(function (btn) {
+          btn.classList.toggle('active', btn.dataset.level === state.selectedLevel);
+        });
+        document.querySelectorAll('#bytePresetGroup [data-bytes]').forEach(function (btn) {
+          btn.classList.toggle('active', Number(btn.dataset.bytes) === state.targetBytes);
+        });
+      }
+
+      function renderStudentList() {
+        const q = $('studentSearchInput').value.trim().toLowerCase();
+        const filtered = state.roster.filter(function (s) {
+          if (!q) return true;
+          return s.studentId.toLowerCase().indexOf(q) !== -1 || s.name.toLowerCase().indexOf(q) !== -1;
+        });
+
+        $('rosterCountLabel').textContent = String(state.roster.length);
+        $('currentClassBadge').textContent = state.currentClass || '-';
+
+        if (!filtered.length) {
+          $('studentList').innerHTML = '<div class="muted">표시할 학생이 없습니다. [반별 명단·진로 관리] 탭에서 등록하세요.</div>';
+          return;
+        }
+
+        $('studentList').innerHTML = filtered.map(function (s) {
+          const areaSet = {};
+          state.drafts.forEach(function (d) {
+            if (d.studentId === s.studentId) areaSet[d.area] = true;
+          });
+          const doneAreas = Object.keys(areaSet).length;
+          const activeClass = s.studentId === state.selectedStudentId ? ' active' : '';
+          return '<button type="button" class="student-item' + activeClass + '" data-sid="' + escapeHtml(s.studentId) + '">'
+            + '<div class="student-row-top">'
+            + '<span><span class="student-id">' + escapeHtml(s.studentId) + '</span> <span class="student-name">' + escapeHtml(s.name) + '</span></span>'
+            + '<span class="badge ' + (doneAreas > 0 ? 'badge-ok' : 'badge-info') + '">' + doneAreas + '영역</span>'
+            + '</div>'
+            + '<div class="student-meta">'
+            + '<span>' + (s.career ? '진로 메모 있음' : '진로 미입력') + '</span>'
+            + '</div>'
+            + '</button>';
+        }).join('');
+      }
+
+      function getCurrentStudent() {
+        return state.roster.filter(function (s) { return s.studentId === state.selectedStudentId; })[0] || null;
+      }
+
+      function getCurrentEntry() {
+        const key = state.selectedStudentId + '::' + state.selectedArea;
+        return state.entries.filter(function (e) { return e.entryKey === key; })[0] || null;
+      }
+
+      function getCurrentVersions() {
+        return state.drafts
+          .filter(function (d) { return d.studentId === state.selectedStudentId && d.area === state.selectedArea; })
+          .sort(function (a, b) { return b.versionNum - a.versionNum; });
+      }
+
+      function renderWorkspace() {
+        renderStudentList();
+        const st = getCurrentStudent();
+        if (!st) {
+          $('selectedStudentTitle').textContent = '학생을 선택하세요';
+          $('selectedCareerBadge').classList.add('hidden');
+          $('quickCareerInput').value = '';
+          $('activityTextarea').value = '';
+          $('draftTextarea').value = '';
+          $('editingVersionTag').textContent = '미선택';
+          $('versionList').innerHTML = '<div class="muted">학생을 선택해 주세요.</div>';
+          $('diagnosticsPanel').innerHTML = '<div class="muted">학생을 선택해 주세요.</div>';
+          updateLiveMeters();
+          return;
+        }
+
+        $('selectedStudentTitle').textContent = st.studentId + ' ' + st.name + ' · [' + state.selectedArea + ']';
+        $('selectedCareerBadge').classList.toggle('hidden', !st.career);
+        $('quickCareerInput').value = st.career || '';
+
+        const entry = getCurrentEntry();
+        $('activityTextarea').value = entry ? entry.activityText : '';
+        state.selectedLevel = entry ? entry.level : '중중';
+        state.targetBytes = entry ? Number(entry.targetBytes) || 900 : 900;
+        syncChipActiveStates();
+
+        const versions = getCurrentVersions();
+        const activeVer = versions.filter(function (v) { return v.versionId === state.activeVersionId; })[0] || versions[0] || null;
+        if (activeVer) {
+          state.activeVersionId = activeVer.versionId;
+          $('draftTextarea').value = activeVer.content;
+          $('editingVersionTag').textContent = activeVer.versionLabel + ' (' + activeVer.actionNote + ')';
+        } else {
+          state.activeVersionId = '';
+          $('draftTextarea').value = '';
+          $('editingVersionTag').textContent = '신규 작성';
+        }
+
+        renderVersionList(versions);
+        updateLiveMeters();
+      }
+
+      function renderVersionList(versions) {
+        $('versionCountBadge').textContent = versions.length + '개';
+        if (!versions.length) {
+          $('versionList').innerHTML = '<div class="muted">아직 저장된 버전이 없습니다. 초안을 생성하거나 직접 편집 후 저장하면 V1부터 누적됩니다.</div>';
+          return;
+        }
+        $('versionList').innerHTML = versions.map(function (v) {
+          const isCur = v.versionId === state.activeVersionId;
+          return '<div class="version-card' + (isCur ? ' current' : '') + '">'
+            + '<div class="version-head">'
+            + '<div class="row-flex">'
+            + '<span class="badge badge-info">' + escapeHtml(v.versionLabel) + '</span>'
+            + '<strong style="font-size:0.83rem;">' + escapeHtml(v.actionNote || '저장') + '</strong>'
+            + '</div>'
+            + '<span class="muted">' + v.byteCount + 'B · ' + escapeHtml(v.level || '') + '</span>'
+            + '</div>'
+            + '<div class="muted">' + escapeHtml(formatDateTime(v.createdAt)) + ' · ' + escapeHtml(v.provider || '-') + '</div>'
+            + '<div class="version-preview">' + escapeHtml(v.content) + '</div>'
+            + '<div class="row-flex">'
+            + '<button type="button" class="btn-sm" data-load-ver="' + escapeHtml(v.versionId) + '">불러오기</button>'
+            + '<button type="button" class="btn-sm btn-danger" data-del-ver="' + escapeHtml(v.versionId) + '">삭제</button>'
+            + '</div>'
+            + '</div>';
+        }).join('');
+      }
+
+      function updateLiveMeters(serverDiag) {
+        const activityText = $('activityTextarea').value;
+        const draftText = $('draftTextarea').value;
+        const st = getCurrentStudent();
+        const career = st ? st.career : '';
+
+        // 활동 기록 검색 의존 배지 (자동 삭제 절대 금지)
+        const actSearch = detectSearchDependency(activityText);
+        $('activitySearchBadgeWrap').innerHTML = actSearch.warning
+          ? '<span class="badge badge-warn" title="탐지 표현: ' + escapeHtml(actSearch.searchHits.join(', ')) + '">검색 의존 경고 (' + escapeHtml(actSearch.searchHits.slice(0, 3).join(', ')) + ')</span>'
+          : (activityText.trim() ? '<span class="badge badge-ok">실행·관찰 양호</span>' : '');
+
+        // 바이트 미터
+        const bytes = calcNeisBytes(draftText);
+        const chars = draftText.length;
+        const target = state.targetBytes || 900;
+        const ratio = Math.min(100, Math.round((bytes / target) * 100));
+        $('byteCountSummary').textContent = bytes + ' / ' + target + ' 바이트 (' + chars + '자 · 한글 3B 기준)';
+
+        const fill = $('byteBarFill');
+        fill.style.width = ratio + '%';
+        fill.className = 'byte-bar-fill';
+
+        const statusBadge = $('byteStatusBadge');
+        const lowBound = Math.round(target * 0.82);
+        const highBound = Math.round(target * 1.15);
+        if (!bytes) {
+          statusBadge.className = 'badge badge-info';
+          statusBadge.textContent = '작성 대기';
+        } else if (bytes < lowBound) {
+          statusBadge.className = 'badge badge-warn';
+          statusBadge.textContent = '목표 대비 짧음';
+          fill.classList.add('warn');
+        } else if (bytes <= highBound) {
+          statusBadge.className = 'badge badge-ok';
+          statusBadge.textContent = '목표 적정 범위';
+          fill.classList.add('ok');
+        } else {
+          statusBadge.className = 'badge badge-err';
+          statusBadge.textContent = '목표 다소 초과 (+' + (bytes - target) + 'B)';
+          fill.classList.add('over');
+        }
+
+        const diag = serverDiag || runLocalDiagnostics(draftText, activityText, career);
+        state.lastDiagnostics = diag;
+
+        // 초안 상단 배지
+        const badges = [];
+        if (diag.searchDependency && diag.searchDependency.warning) {
+          badges.push('<span class="badge badge-warn">검색 의존 경고: ' + escapeHtml(diag.searchDependency.searchHits.slice(0, 4).join(', ')) + '</span>');
+        }
+        const dupTotal = (diag.intraDuplicates ? diag.intraDuplicates.length : 0)
+          + (diag.crossAreaDuplicates ? diag.crossAreaDuplicates.length : 0);
+        if (dupTotal > 0) {
+          badges.push('<span class="badge badge-err">중복 경고 (' + dupTotal + '건)</span>');
+        } else if (draftText.trim()) {
+          badges.push('<span class="badge badge-ok">중복 이상 없음</span>');
+        }
+        if (diag.careerLeak && diag.careerLeak.warning) {
+          badges.push('<span class="badge badge-err">진로 직접 노출 주의: ' + escapeHtml(diag.careerLeak.matchedTerms.join(', ')) + '</span>');
+        }
+        if (diag.nonNominalCount > 0) {
+          badges.push('<span class="badge badge-warn">비명사형 종결 의심 (' + diag.nonNominalCount + '문장)</span>');
+        } else if (draftText.trim()) {
+          badges.push('<span class="badge badge-ok">명사형 종결 양호</span>');
+        }
+        $('draftBadgeRow').innerHTML = badges.join('');
+
+        renderDiagnosticsPanel(diag, draftText);
+      }
+
+      function renderDiagnosticsPanel(diag, draftText) {
+        const panel = $('diagnosticsPanel');
+        if (!draftText.trim()) {
+          panel.innerHTML = '<div class="muted">초안을 생성하거나 입력하면 실시간 문장 간·영역 간 중복 검사가 실행됩니다.</div>';
+          return;
+        }
+        const blocks = [];
+
+        if (diag.crossAreaDuplicates && diag.crossAreaDuplicates.length) {
+          blocks.push(
+            '<div class="dup-box"><strong>타 영역 중복 경고 (' + diag.crossAreaDuplicates.length + '건)</strong>'
+            + diag.crossAreaDuplicates.map(function (d) {
+                return '<div class="dup-item">'
+                  + '<div><strong>[' + escapeHtml(d.area) + ' ' + escapeHtml(d.versionLabel) + ']</strong> 유사도 ' + d.similarity + '%</div>'
+                  + '<div>현재: ' + escapeHtml(d.matchedCurrent) + '</div>'
+                  + '<div class="muted">기존: ' + escapeHtml(d.matchedOther) + '</div>'
+                  + '</div>';
+              }).join('')
+            + '</div>'
+          );
+        }
+
+        if (diag.intraDuplicates && diag.intraDuplicates.length) {
+          blocks.push(
+            '<div class="dup-box"><strong>문장 간 중복 경고 (' + diag.intraDuplicates.length + '건)</strong>'
+            + diag.intraDuplicates.map(function (d) {
+                return '<div class="dup-item">'
+                  + '<div>유사도 ' + d.similarity + '%</div>'
+                  + '<div>① ' + escapeHtml(d.sentenceA) + '</div>'
+                  + '<div class="muted">② ' + escapeHtml(d.sentenceB) + '</div>'
+                  + '</div>';
+              }).join('')
+            + '</div>'
+          );
+        }
+
+        if (diag.searchDependency && diag.searchDependency.warning) {
+          blocks.push(
+            '<div class="alert alert-warn" style="font-weight:500;">'
+            + '<strong>검색 의존 경고 배지 활성</strong><br/>'
+            + '탐지된 검색·조사 표현: ' + escapeHtml(diag.searchDependency.searchHits.join(', '))
+            + '<br/>자동 삭제하지 않았습니다. 필요 시 [5) 실행·탐구 중심 강화(검색 축소)] 버튼으로 보완하세요.'
+            + '</div>'
+          );
+        }
+
+        if (diag.careerLeak && diag.careerLeak.warning) {
+          blocks.push(
+            '<div class="alert alert-err" style="font-weight:500;">'
+            + '<strong>진로 용어 직접 노출 감지:</strong> ' + escapeHtml(diag.careerLeak.matchedTerms.join(', '))
+            + '<br/>[6) 진로 은근히 반영] 버튼으로 직접 명칭을 제거하세요.'
+            + '</div>'
+          );
+        }
+
+        if (!blocks.length) {
+          blocks.push('<div class="alert alert-ok">문장 간·영역 간 중복 및 검색 의존 특이사항이 발견되지 않았습니다.</div>');
+        }
+
+        panel.innerHTML = blocks.join('<div style="height:0.5rem;"></div>');
+      }
+
+      /* ================= 명단 탭 렌더링 및 파싱 ================= */
+      function renderRosterTab() {
+        $('rosterTabClassName').textContent = state.currentClass || '반 미선택';
+        $('rosterTableCount').textContent = state.roster.length + '명';
+        const tbody = $('rosterTableBody');
+        if (!state.roster.length) {
+          tbody.innerHTML = '<tr><td colspan="4" class="muted">등록된 학생이 없습니다.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = state.roster.map(function (s) {
+          return '<tr>'
+            + '<td style="font-family:Consolas,monospace;font-weight:700;">' + escapeHtml(s.studentId) + '</td>'
+            + '<td><strong>' + escapeHtml(s.name) + '</strong></td>'
+            + '<td>' + (s.career ? escapeHtml(s.career) : '<span class="muted">미입력</span>') + '</td>'
+            + '<td><div class="row-flex">'
+            + '<button type="button" class="btn-sm" data-edit-st="' + escapeHtml(s.studentId) + '">편집</button>'
+            + '<button type="button" class="btn-sm btn-danger" data-del-st="' + escapeHtml(s.studentId) + '">삭제</button>'
+            + '</div></td>'
+            + '</tr>';
+        }).join('');
+      }
+
+      function parseBulkRosterText(raw) {
+        const lines = String(raw || '').split(/\r?\n/);
+        const result = [];
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i].trim();
+          if (!line) continue;
+          let parts;
+          if (line.indexOf('\t') !== -1) {
+            parts = line.split('\t').map(function (p) { return p.trim(); });
+          } else if (line.indexOf(',') !== -1) {
+            parts = line.split(',').map(function (p) { return p.trim(); });
+          } else {
+            const tokens = line.split(/\s+/);
+            if (tokens.length >= 2) {
+              parts = [tokens[0], tokens[1], tokens.slice(2).join(' ')];
+            } else {
+              continue;
+            }
+          }
+          const sid = (parts[0] || '').trim();
+          const name = (parts[1] || '').trim();
+          const career = (parts[2] || '').trim();
+          if (!sid || !name || sid === '학번') continue;
+          result.push({ studentId: sid, name: name, career: career });
+        }
+        return result;
+      }
+
+      /* ================= 설정 탭 렌더링 ================= */
+      function renderSettingsForm() {
+        $('snuGuidelineInput').value = state.settings.snuGuideline || '';
+        $('donggukGuidelineInput').value = state.settings.donggukGuideline || '';
+        $('customGuidelineInput').value = state.settings.customGuideline || '';
+        $('schoolYearInput').value = state.settings.schoolYear || String(new Date().getFullYear());
+        $('defaultProviderSelect').value = state.settings.defaultProvider || 'gemini';
+      }
+
+      /* ================= 백업 다운로드 (CSV / TXT) ================= */
+      function csvEscape(val) {
+        let s = String(val === null || val === undefined ? '' : val);
+        if (/^[=+\-@]/.test(s)) s = "'" + s;
+        return '"' + s.replace(/"/g, '""') + '"';
+      }
+
+      function downloadFile(filename, content, mimeType) {
+        const blob = new Blob(['\uFEFF' + content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function exportClassCsv() {
+        if (!state.currentClass) return showToast('먼저 반을 선택하세요.', true);
+        const headers = ['반', '학번', '이름', '진로(참고)', '영역', '수준', '목표바이트', '수행활동원문', '최신버전', 'NEIS바이트', '세특초안', '수정시각'];
+        const rows = [headers.map(csvEscape).join(',')];
+
+        state.roster.forEach(function (st) {
+          let hasAny = false;
+          AREAS.forEach(function (area) {
+            const entry = state.entries.filter(function (e) { return e.studentId === st.studentId && e.area === area; })[0];
+            const vers = state.drafts
+              .filter(function (d) { return d.studentId === st.studentId && d.area === area; })
+              .sort(function (a, b) { return b.versionNum - a.versionNum; });
+            const latest = vers[0];
+            if (!entry && !latest) return;
+            hasAny = true;
+            rows.push([
+              state.currentClass,
+              st.studentId,
+              st.name,
+              st.career || '',
+              area,
+              latest ? latest.level : (entry ? entry.level : ''),
+              latest ? latest.targetBytes : (entry ? entry.targetBytes : ''),
+              entry ? entry.activityText : '',
+              latest ? latest.versionLabel : '',
+              latest ? latest.byteCount : 0,
+              latest ? latest.content : '',
+              latest ? latest.createdAt : (entry ? entry.updatedAt : '')
+            ].map(csvEscape).join(','));
+          });
+          if (!hasAny) {
+            rows.push([state.currentClass, st.studentId, st.name, st.career || '', '', '', '', '', '', 0, '', ''].map(csvEscape).join(','));
+          }
+        });
+
+        const stamp = new Date().toISOString().slice(0, 10);
+        downloadFile('생활기록부_' + state.currentClass + '_' + stamp + '.csv', rows.join('\r\n'), 'text/csv;charset=utf-8;');
+        showToast(state.currentClass + ' CSV 백업 파일을 다운로드했습니다.');
+      }
+
+      function exportClassTxt() {
+        if (!state.currentClass) return showToast('먼저 반을 선택하세요.', true);
+        const lines = [
+          '============================================================',
+          '생활기록부(세특·창체·행특) 교사 백업 문서',
+          '반: ' + state.currentClass + ' | 생성일시: ' + formatDateTime(new Date().toISOString()),
+          '============================================================',
+          ''
+        ];
+
+        state.roster.forEach(function (st) {
+          lines.push('[' + st.studentId + ' ' + st.name + ']' + (st.career ? ' (진로 메모: ' + st.career + ')' : ''));
+          let written = 0;
+          AREAS.forEach(function (area) {
+            const vers = state.drafts
+              .filter(function (d) { return d.studentId === st.studentId && d.area === area; })
+              .sort(function (a, b) { return b.versionNum - a.versionNum; });
+            const latest = vers[0];
+            if (!latest) return;
+            written++;
+            lines.push('  - 영역: ' + area + ' | ' + latest.versionLabel + ' | 수준: ' + latest.level + ' | ' + latest.byteCount + '바이트');
+            lines.push('    ' + latest.content);
+          });
+          if (written === 0) lines.push('  (작성된 세특 초안 없음)');
+          lines.push('');
+        });
+
+        const stamp = new Date().toISOString().slice(0, 10);
+        downloadFile('생활기록부_' + state.currentClass + '_' + stamp + '.txt', lines.join('\r\n'), 'text/plain;charset=utf-8;');
+        showToast(state.currentClass + ' TXT 백업 파일을 다운로드했습니다.');
+      }
+
+      /* ================= 서버 액션 핸들러 ================= */
+      async function createNewClass() {
+        const raw = prompt('추가할 반 이름을 입력하세요. (예: 7반, 심화반)');
+        if (!raw || !raw.trim()) return;
+        setLoading(true, '반별 전용 시트를 생성하는 중입니다...');
+        try {
+          const res = await apiCall('createClass', { className: raw.trim() });
+          if (!res.ok) throw new Error(res.error || '반 생성 실패');
+          state.classes = res.classes || state.classes;
+          renderClassSelector();
+          await selectClass(res.className, true);
+          showToast(res.className + ' 시트(Roster/Entries/Drafts)가 분리 생성되었습니다.');
+        } catch (err) {
+          showToast(err.message, true);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function saveQuickCareer() {
+        const st = getCurrentStudent();
+        if (!st || !state.currentClass) return showToast('학생을 먼저 선택하세요.', true);
+        const career = $('quickCareerInput').value.trim();
+        setLoading(true, '진로 메모를 저장하는 중입니다...');
+        try {
+          const res = await apiCall('upsertStudent', {
+            className: state.currentClass,
+            studentId: st.studentId,
+            name: st.name,
+            career: career
+          });
+          if (!res.ok) throw new Error(res.error || '저장 실패');
+          state.roster = res.roster || state.roster;
+          saveClassCache(state.currentClass, state);
+          renderWorkspace();
+          renderRosterTab();
+          showToast('진로 메모를 저장했습니다.');
+        } catch (err) {
+          showToast(err.message, true);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function saveEntryOnly() {
+        if (!state.currentClass || !state.selectedStudentId) return showToast('반과 학생을 선택하세요.', true);
+        const activityText = $('activityTextarea').value;
+        setLoading(true, '수행활동 기록을 저장하는 중입니다...');
+        try {
+          const res = await apiCall('saveEntry', {
+            className: state.currentClass,
+            studentId: state.selectedStudentId,
+            area: state.selectedArea,
+            level: state.selectedLevel,
+            targetBytes: state.targetBytes,
+            activityText: activityText
+          });
+          if (!res.ok) throw new Error(res.error || '활동 기록 저장 실패');
+          upsertLocalEntry(res.entry);
+          saveClassCache(state.currentClass, state);
+          updateLiveMeters();
+          showToast('수행활동 기록이 저장되었습니다.');
+        } catch (err) {
+          showToast(err.message, true);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      function upsertLocalEntry(entry) {
+        if (!entry) return;
+        const idx = state.entries.findIndex(function (e) { return e.entryKey === entry.entryKey; });
+        if (idx >= 0) state.entries[idx] = entry;
+        else state.entries.push(entry);
+      }
+
+      async function generateDraft() {
+        if (!state.currentClass || !state.selectedStudentId) return showToast('반과 학생을 선택하세요.', true);
+        const activityText = $('activityTextarea').value.trim();
+        if (!activityText) return showToast('학생 수행활동 내용을 입력해 주세요.', true);
+
+        const st = getCurrentStudent();
+        setLoading(true, state.selectedProvider.toUpperCase() + ' 모델로 세특 초안을 생성하는 중입니다...');
+        try {
+          const res = await apiCall('generateDraft', {
+            className: state.currentClass,
+            studentId: state.selectedStudentId,
+            area: state.selectedArea,
+            level: state.selectedLevel,
+            targetBytes: state.targetBytes,
+            activityText: activityText,
+            career: st ? st.career : '',
+            provider: state.selectedProvider
+          });
+          if (!res.ok) throw new Error(res.error || '초안 생성 실패');
+
+          upsertLocalEntry({
+            entryKey: state.selectedStudentId + '::' + state.selectedArea,
+            studentId: state.selectedStudentId,
+            area: state.selectedArea,
+            activityText: activityText,
+            level: state.selectedLevel,
+            targetBytes: state.targetBytes,
+            searchFlag: Boolean(res.diagnostics && res.diagnostics.searchDependency && res.diagnostics.searchDependency.warning),
+            updatedAt: new Date().toISOString()
+          });
+          state.drafts.unshift(res.draft);
+          state.activeVersionId = res.draft.versionId;
+          saveClassCache(state.currentClass, state);
+          renderWorkspace();
+          updateLiveMeters(res.diagnostics);
+          showToast(res.draft.versionLabel + ' 초안이 생성 및 저장되었습니다.');
+        } catch (err) {
+          showToast(err.message, true);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function reviseDraft(presetKey) {
+        if (!state.currentClass || !state.selectedStudentId) return showToast('반과 학생을 선택하세요.', true);
+        const currentDraft = $('draftTextarea').value.trim();
+        const freeFeedback = $('freeFeedbackInput').value.trim();
+        if (!currentDraft) return showToast('수정할 세특 초안이 비어 있습니다.', true);
+        if (!presetKey && !freeFeedback) return showToast('자유 수정 피드백을 입력하거나 수정 버튼을 선택하세요.', true);
+
+        const st = getCurrentStudent();
+        setLoading(true, '선택한 수정 지시를 반영하여 새 버전을 작성하는 중입니다...');
+        try {
+          const res = await apiCall('reviseDraft', {
+            className: state.currentClass,
+            studentId: state.selectedStudentId,
+            area: state.selectedArea,
+            level: state.selectedLevel,
+            targetBytes: state.targetBytes,
+            currentDraft: currentDraft,
+            activityText: $('activityTextarea').value.trim(),
+            career: st ? st.career : '',
+            presetKey: presetKey || '',
+            freeFeedback: freeFeedback,
+            provider: state.selectedProvider
+          });
+          if (!res.ok) throw new Error(res.error || '초안 수정 실패');
+
+          state.drafts.unshift(res.draft);
+          state.activeVersionId = res.draft.versionId;
+          if (!presetKey) $('freeFeedbackInput').value = '';
+          saveClassCache(state.currentClass, state);
+          renderWorkspace();
+          updateLiveMeters(res.diagnostics);
+          showToast(res.draft.versionLabel + ' 수정본이 저장되었습니다.');
+        } catch (err) {
+          showToast(err.message, true);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function saveManualVersion() {
+        if (!state.currentClass || !state.selectedStudentId) return showToast('반과 학생을 선택하세요.', true);
+        const content = $('draftTextarea').value.trim();
+        if (!content) return showToast('저장할 초안 내용이 비어 있습니다.', true);
+
+        const st = getCurrentStudent();
+        setLoading(true, '직접 수정본을 새 버전으로 저장하는 중입니다...');
+        try {
+          const res = await apiCall('saveManualDraft', {
+            className: state.currentClass,
+            studentId: state.selectedStudentId,
+            area: state.selectedArea,
+            level: state.selectedLevel,
+            targetBytes: state.targetBytes,
+            content: content,
+            activityText: $('activityTextarea').value,
+            career: st ? st.career : '',
+            actionNote: '직접 편집 저장'
+          });
+          if (!res.ok) throw new Error(res.error || '버전 저장 실패');
+          state.drafts.unshift(res.draft);
+          state.activeVersionId = res.draft.versionId;
+          saveClassCache(state.currentClass, state);
+          renderWorkspace();
+          updateLiveMeters(res.diagnostics);
+          showToast(res.draft.versionLabel + ' 버전으로 저장되었습니다.');
+        } catch (err) {
+          showToast(err.message, true);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function deleteDraftVersion(versionId) {
+        if (!confirm('선택한 버전을 영구 삭제하시겠습니까?')) return;
+        setLoading(true, '버전을 삭제하는 중입니다...');
+        try {
+          const res = await apiCall('deleteDraftVersion', {
+            className: state.currentClass,
+            versionId: versionId
+          });
+          if (!res.ok) throw new Error(res.error || '버전 삭제 실패');
+          state.drafts = state.drafts.filter(function (d) { return d.versionId !== versionId; });
+          if (state.activeVersionId === versionId) state.activeVersionId = '';
+          saveClassCache(state.currentClass, state);
+          renderWorkspace();
+          showToast('선택한 버전을 삭제했습니다.');
+        } catch (err) {
+          showToast(err.message, true);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function runServerDuplicateCheck() {
+        if (!state.currentClass || !state.selectedStudentId) return showToast('학생을 선택하세요.', true);
+        const text = $('draftTextarea').value.trim();
+        if (!text) return showToast('검사할 초안이 비어 있습니다.', true);
+        const st = getCurrentStudent();
+        setLoading(true, '서버에서 동일 학생의 전체 영역 중복을 정밀 검사 중입니다...');
+        try {
+          const res = await apiCall('checkDuplicates', {
+            className: state.currentClass,
+            studentId: state.selectedStudentId,
+            area: state.selectedArea,
+            text: text,
+            activityText: $('activityTextarea').value,
+            career: st ? st.career : ''
+          });
+          if (!res.ok) throw new Error(res.error || '중복 검사 실패');
+          updateLiveMeters(res.diagnostics);
+          showToast('중복 정밀검사를 완료했습니다.');
+        } catch (err) {
+          showToast(err.message, true);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function saveBulkRoster(mode) {
+        if (!state.currentClass) return showToast('먼저 반을 생성하거나 선택하세요.', true);
+        const parsed = parseBulkRosterText($('bulkRosterTextarea').value);
+        if (!parsed.length) return showToast('인식된 학생 명단이 없습니다. 형식을 확인해 주세요.', true);
+        if (mode === 'replace' && !confirm(state.currentClass + ' 명단 전체를 ' + parsed.length + '명으로 교체하시겠습니까?')) {
+          return;
+        }
+        setLoading(true, '반별 명단을 저장하는 중입니다...');
+        try {
+          const res = await apiCall('saveRosterBulk', {
+            className: state.currentClass,
+            mode: mode,
+            students: parsed
+          });
+          if (!res.ok) throw new Error(res.error || '명단 저장 실패');
+          state.roster = res.roster || [];
+          ensureSelectedStudent();
+          saveClassCache(state.currentClass, state);
+          $('bulkRosterTextarea').value = '';
+          $('bulkPreviewCount').textContent = '인식된 학생: 0명';
+          renderRosterTab();
+          renderWorkspace();
+          showToast(state.currentClass + ' 명단(' + state.roster.length + '명)을 저장했습니다.');
+        } catch (err) {
+          showToast(err.message, true);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function saveSingleStudent() {
+        if (!state.currentClass) return showToast('먼저 반을 선택하세요.', true);
+        const sid = $('singleStudentId').value.trim();
+        const name = $('singleStudentName').value.trim();
+        const career = $('singleStudentCareer').value.trim();
+        if (!sid || !name) return showToast('학번과 이름을 모두 입력하세요.', true);
+
+        setLoading(true, '학생 정보를 저장하는 중입니다...');
+        try {
+          const res = await apiCall('upsertStudent', {
+            className: state.currentClass,
+            studentId: sid,
+            name: name,
+            career: career
+          });
+          if (!res.ok) throw new Error(res.error || '저장 실패');
+          state.roster = res.roster || [];
+          ensureSelectedStudent();
+          saveClassCache(state.currentClass, state);
+          $('singleStudentId').value = '';
+          $('singleStudentName').value = '';
+          $('singleStudentCareer').value = '';
+          renderRosterTab();
+          renderWorkspace();
+          showToast('학생 정보를 저장했습니다.');
+        } catch (err) {
+          showToast(err.message, true);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function deleteSingleStudent(sid) {
+        if (!confirm('학번 ' + sid + ' 학생을 명단에서 삭제하시겠습니까? (기존 작성 초안 시트 기록은 보존됩니다)')) return;
+        setLoading(true, '학생을 삭제하는 중입니다...');
+        try {
+          const res = await apiCall('deleteStudent', { className: state.currentClass, studentId: sid });
+          if (!res.ok) throw new Error(res.error || '삭제 실패');
+          state.roster = res.roster || [];
+          ensureSelectedStudent();
+          saveClassCache(state.currentClass, state);
+          renderRosterTab();
+          renderWorkspace();
+          showToast('명단에서 삭제했습니다.');
+        } catch (err) {
+          showToast(err.message, true);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function saveSettings() {
+        const nextSettings = {
+          schoolYear: $('schoolYearInput').value.trim(),
+          defaultProvider: $('defaultProviderSelect').value,
+          snuGuideline: $('snuGuidelineInput').value,
+          donggukGuideline: $('donggukGuidelineInput').value,
+          customGuideline: $('customGuidelineInput').value
+        };
+        setLoading(true, '대학 기준 및 설정을 저장하는 중입니다...');
+        try {
+          const res = await apiCall('saveSettings', { settings: nextSettings });
+          if (!res.ok) throw new Error(res.error || '설정 저장 실패');
+          state.settings = Object.assign(state.settings, nextSettings);
+          state.selectedProvider = pickAvailableProvider(state.settings.defaultProvider);
+          renderProviderControls();
+          showToast('서울대·동국대 세특 기준 및 설정이 저장되었습니다.');
+        } catch (err) {
+          showToast(err.message, true);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function changePin() {
+        const currentPin = $('currentPinInput').value.trim();
+        const newPin = $('newPinInput').value.trim();
+        const confirmPin = $('confirmPinInput').value.trim();
+        if (!currentPin || newPin.length < 4) return showToast('현재 PIN과 4자리 이상의 새 PIN을 입력하세요.', true);
+        if (newPin !== confirmPin) return showToast('새 PIN 확인이 일치하지 않습니다.', true);
+
+        setLoading(true, 'PIN 해시를 안전하게 갱신하는 중입니다...');
+        try {
+          const res = await apiCall('changePin', { currentPin: currentPin, newPin: newPin });
+          if (!res.ok) throw new Error(res.error || 'PIN 변경 실패');
+          $('currentPinInput').value = '';
+          $('newPinInput').value = '';
+          $('confirmPinInput').value = '';
+          showToast(res.message || 'PIN이 변경되었습니다.');
+        } catch (err) {
+          showToast(err.message, true);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function logout() {
+        try {
+          if (state.token && state.gasUrl) {
+            await apiCall('logout');
+          }
+        } catch (_) {}
+        handleForcedLogout('');
+        showToast('안전하게 로그아웃되었습니다.');
+      }
+
+      /* ================= 이벤트 바인딩 및 초기화 ================= */
+      function applyFontScale(scale) {
+        const val = scale === 'large' ? '1.16' : '1';
+        document.documentElement.style.setProperty('--font-scale', val);
+        $('fontScaleBtn').textContent = scale === 'large' ? '화면: 전자칠판(크게)' : '화면: 표준';
+        localStorage.setItem(FONT_SCALE_KEY, scale);
+      }
+
+      function switchTab(tabName) {
+        ['workspace', 'roster', 'settings'].forEach(function (t) {
+          $('tab-' + t).classList.toggle('hidden', t !== tabName);
+        });
+        document.querySelectorAll('.nav-tab').forEach(function (btn) {
+          btn.classList.toggle('active', btn.dataset.tab === tabName);
+        });
+      }
+
+      function bindEvents() {
+        $('loginForm').addEventListener('submit', onLoginSubmit);
+        $('logoutBtn').addEventListener('click', logout);
+        $('addClassBtn').addEventListener('click', createNewClass);
+        $('classSelect').addEventListener('change', function (e) { selectClass(e.target.value, true); });
+        $('providerSelect').addEventListener('change', function (e) { state.selectedProvider = e.target.value; });
+        $('refreshClassBtn').addEventListener('click', function () {
+          if (state.currentClass) selectClass(state.currentClass, true);
+          else loadBootstrap();
+        });
+        $('clearCacheBtn').addEventListener('click', function () {
+          clearClassCache();
+          showToast('이 브라우저의 모든 반별 로컬 캐시를 삭제했습니다.');
+        });
+        $('fontScaleBtn').addEventListener('click', function () {
+          const cur = localStorage.getItem(FONT_SCALE_KEY) === 'large' ? 'standard' : 'large';
+          applyFontScale(cur);
+        });
+
+        document.querySelectorAll('.nav-tab').forEach(function (btn) {
+          btn.addEventListener('click', function () { switchTab(btn.dataset.tab); });
+        });
+
+        $('exportCsvBtn').addEventListener('click', exportClassCsv);
+        $('exportTxtBtn').addEventListener('click', exportClassTxt);
+        $('studentSearchInput').addEventListener('input', renderStudentList);
+
+        $('studentList').addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-sid]');
+          if (!btn) return;
+          state.selectedStudentId = btn.dataset.sid;
+          state.activeVersionId = '';
+          renderWorkspace();
+        });
+
+        $('areaBtnGroup').addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-area]');
+          if (!btn) return;
+          state.selectedArea = btn.dataset.area;
+          state.activeVersionId = '';
+          renderWorkspace();
+        });
+
+        $('levelBtnGroup').addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-level]');
+          if (!btn) return;
+          state.selectedLevel = btn.dataset.level;
+          syncChipActiveStates();
+        });
+
+        $('bytePresetGroup').addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-bytes]');
+          if (!btn) return;
+          state.targetBytes = Number(btn.dataset.bytes);
+          syncChipActiveStates();
+          updateLiveMeters();
+        });
+
+        $('revisePresetGrid').addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-preset]');
+          if (!btn) return;
+          reviseDraft(btn.dataset.preset);
+        });
+
+        $('saveQuickCareerBtn').addEventListener('click', saveQuickCareer);
+        $('saveEntryBtn').addEventListener('click', saveEntryOnly);
+        $('generateDraftBtn').addEventListener('click', generateDraft);
+        $('applyFeedbackBtn').addEventListener('click', function () { reviseDraft(''); });
+        $('saveManualVersionBtn').addEventListener('click', saveManualVersion);
+        $('checkDupBtn').addEventListener('click', runServerDuplicateCheck);
+
+        $('copyDraftBtn').addEventListener('click', async function () {
+          const text = $('draftTextarea').value;
+          if (!text.trim()) return showToast('복사할 내용이 없습니다.', true);
+          try {
+            await navigator.clipboard.writeText(text);
+            showToast('NEIS 입력용 초안을 클립보드에 복사했습니다.');
+          } catch (_) {
+            $('draftTextarea').select();
+            document.execCommand('copy');
+            showToast('초안을 복사했습니다.');
+          }
+        });
+
+        $('activityTextarea').addEventListener('input', function () { updateLiveMeters(); });
+        $('draftTextarea').addEventListener('input', function () { updateLiveMeters(); });
+
+        $('versionList').addEventListener('click', function (e) {
+          const loadBtn = e.target.closest('[data-load-ver]');
+          if (loadBtn) {
+            const ver = state.drafts.filter(function (d) { return d.versionId === loadBtn.dataset.loadVer; })[0];
+            if (ver) {
+              state.activeVersionId = ver.versionId;
+              $('draftTextarea').value = ver.content;
+              $('editingVersionTag').textContent = ver.versionLabel + ' (' + ver.actionNote + ')';
+              renderVersionList(getCurrentVersions());
+              updateLiveMeters();
+              showToast(ver.versionLabel + ' 버전을 불러왔습니다.');
+            }
+            return;
+          }
+          const delBtn = e.target.closest('[data-del-ver]');
+          if (delBtn) {
+            deleteDraftVersion(delBtn.dataset.delVer);
+          }
+        });
+
+        // 명단 탭 이벤트
+        $('bulkRosterTextarea').addEventListener('input', function () {
+          const count = parseBulkRosterText($('bulkRosterTextarea').value).length;
+          $('bulkPreviewCount').textContent = '인식된 학생: ' + count + '명';
+        });
+        $('bulkMergeBtn').addEventListener('click', function () { saveBulkRoster('merge'); });
+        $('bulkReplaceBtn').addEventListener('click', function () { saveBulkRoster('replace'); });
+        $('saveSingleStudentBtn').addEventListener('click', saveSingleStudent);
+        $('clearSingleStudentBtn').addEventListener('click', function () {
+          $('singleStudentId').value = '';
+          $('singleStudentName').value = '';
+          $('singleStudentCareer').value = '';
+        });
+
+        $('rosterTableBody').addEventListener('click', function (e) {
+          const editBtn = e.target.closest('[data-edit-st]');
+          if (editBtn) {
+            const st = state.roster.filter(function (s) { return s.studentId === editBtn.dataset.editSt; })[0];
+            if (st) {
+              $('singleStudentId').value = st.studentId;
+              $('singleStudentName').value = st.name;
+              $('singleStudentCareer').value = st.career || '';
+              $('singleStudentName').focus();
+            }
+            return;
+          }
+          const delBtn = e.target.closest('[data-del-st]');
+          if (delBtn) deleteSingleStudent(delBtn.dataset.delSt);
+        });
+
+        // 설정 탭 이벤트
+        document.querySelectorAll('.guideline-file-input').forEach(function (inp) {
+          inp.addEventListener('change', function (e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function () {
+              const target = $(inp.dataset.target);
+              if (target) target.value = String(reader.result || '');
+              showToast('문서 파일을 불러왔습니다. [서버 저장]을 눌러 반영하세요.');
+            };
+            reader.readAsText(file, 'utf-8');
+            e.target.value = '';
+          });
+        });
+
+        $('saveSettingsBtn').addEventListener('click', saveSettings);
+        $('changePinBtn').addEventListener('click', changePin);
+        $('clearCurrentClassCacheBtn').addEventListener('click', function () {
+          if (!state.currentClass) return;
+          clearClassCache(state.currentClass);
+          showToast(state.currentClass + ' 로컬 캐시를 삭제했습니다.');
+        });
+        $('clearAllCacheBtn').addEventListener('click', function () {
+          clearClassCache();
+          showToast('모든 반 로컬 캐시를 삭제했습니다.');
+        });
+      }
+
+      async function init() {
+        renderStaticButtonGroups();
+        syncChipActiveStates();
+        bindEvents();
+
+        const savedScale = localStorage.getItem(FONT_SCALE_KEY) || 'standard';
+        applyFontScale(savedScale);
+
+        const params = new URLSearchParams(window.location.search);
+        const queryGas = params.get('gas');
+        const savedGas = queryGas || localStorage.getItem(GAS_URL_KEY) || '';
+        if (savedGas) $('gasUrlInput').value = savedGas;
+
+        // 기존 탭 세션 자동 복구 확인
+        const savedToken = sessionStorage.getItem(SESSION_TOKEN_KEY) || '';
+        const savedExp = Number(sessionStorage.getItem(SESSION_EXP_KEY) || '0');
+        if (savedGas && savedToken && savedExp > Date.now()) {
+          state.gasUrl = savedGas;
+          state.token = savedToken;
+          state.expiresAt = savedExp;
+          setLoading(true, '기존 보안 세션을 확인하는 중입니다...');
+          try {
+            const check = await apiCall('verifySession');
+            if (check.ok) {
+              state.expiresAt = check.expiresAt || savedExp;
+              await enterAppAfterAuth();
+              return;
+            }
+          } catch (_) {
+            handleForcedLogout('');
+          } finally {
+            setLoading(false);
+          }
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
