@@ -389,14 +389,20 @@
     }
 
     .revise-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: 0.4rem;
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 0.3rem;
+      overflow-x: auto;
+      padding-bottom: 2px;
     }
     .revise-btn {
-      min-height: 40px;
-      padding: 0.45rem 0.6rem;
-      font-size: 0.84rem;
+      flex: 1 1 0;
+      min-width: max-content;
+      min-height: 32px;
+      padding: 0.25rem 0.45rem;
+      font-size: 0.78rem;
+      line-height: 1.2;
+      white-space: nowrap;
       border: 1px solid var(--navy);
       color: var(--navy);
       background: #f8fafc;
@@ -1021,13 +1027,13 @@
       const LEVELS = ['최하', '하', '중하', '중중', '중상', '상', '최상'];
       const BYTE_PRESETS = [300, 600, 900, 1200, 1500];
       const REVISION_BUTTONS = [
-        { key: 'expand', label: '1) 늘려줘' },
-        { key: 'shorten', label: '2) 줄여줘' },
-        { key: 'levelUp', label: '3) 수준 높여줘' },
-        { key: 'levelDown', label: '4) 수준 낮춰줘' },
-        { key: 'actionFocus', label: '5) 실행·탐구 중심 강화(검색 축소)' },
-        { key: 'subtleCareer', label: '6) 진로 은근히 반영' },
-        { key: 'addEvidence', label: '7) 근거·사례 보강' }
+        { key: 'expand', label: '늘리기', title: '늘려줘 (탐구 과정·근거 확장)' },
+        { key: 'shorten', label: '줄이기', title: '줄여줘 (핵심 위주 간결하게)' },
+        { key: 'levelUp', label: '수준 ↑', title: '수준 높여줘 (사고 깊이·엄밀성 상향)' },
+        { key: 'levelDown', label: '수준 ↓', title: '수준 낮춰줘 (과장 축소·담백하게)' },
+        { key: 'actionFocus', label: '실행 강화', title: '실행·탐구 중심 강화(검색 축소)' },
+        { key: 'subtleCareer', label: '진로 반영', title: '진로 은근히 반영(직접 직업명·학과명 미노출)' },
+        { key: 'addEvidence', label: '근거 보강', title: '근거·사례 보강' }
       ];
 
       const STORAGE_PREFIX = 'neis_saeteuk_v1::';
@@ -1579,7 +1585,7 @@
         }).join('');
 
         $('revisePresetGrid').innerHTML = REVISION_BUTTONS.map(function (r) {
-          return '<button type="button" class="revise-btn" data-preset="' + escapeHtml(r.key) + '">' + escapeHtml(r.label) + '</button>';
+          return '<button type="button" class="revise-btn" data-preset="' + escapeHtml(r.key) + '" title="' + escapeHtml(r.title || r.label) + '">' + escapeHtml(r.label) + '</button>';
         }).join('');
       }
 
@@ -1824,7 +1830,7 @@
             '<div class="alert alert-warn" style="font-weight:500;">'
             + '<strong>검색 의존 경고 배지 활성</strong><br/>'
             + '탐지된 검색·조사 표현: ' + escapeHtml(diag.searchDependency.searchHits.join(', '))
-            + '<br/>자동 삭제하지 않았습니다. 필요 시 [5) 실행·탐구 중심 강화(검색 축소)] 버튼으로 보완하세요.'
+            + '<br/>자동 삭제하지 않았습니다. 필요 시 [실행 강화] 버튼으로 보완하세요.'
             + '</div>'
           );
         }
@@ -1833,7 +1839,7 @@
           blocks.push(
             '<div class="alert alert-err" style="font-weight:500;">'
             + '<strong>진로 용어 직접 노출 감지:</strong> ' + escapeHtml(diag.careerLeak.matchedTerms.join(', '))
-            + '<br/>[6) 진로 은근히 반영] 버튼으로 직접 명칭을 제거하세요.'
+            + '<br/>[진로 반영] 버튼으로 직접 명칭을 제거하세요.'
             + '</div>'
           );
         }
