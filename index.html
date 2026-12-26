@@ -618,17 +618,6 @@
       </div>
       <form id="loginForm" class="login-body" autocomplete="off">
         <div class="field">
-          <label for="gasUrlInput">Google Apps Script 웹앱 URL</label>
-          <input
-            id="gasUrlInput"
-            type="url"
-            required
-            placeholder="https://script.google.com/macros/s/.../exec"
-            autocomplete="off"
-          />
-          <div class="help">교사 본인 계정에 배포한 Apps Script 웹앱 주소만 입력하세요.</div>
-        </div>
-        <div class="field">
           <label for="pinInput">교사 인증 PIN</label>
           <input
             id="pinInput"
@@ -638,10 +627,29 @@
             placeholder="교사 인증 PIN 입력"
             autocomplete="off"
           />
-          <div class="help">PIN 검증은 Apps Script 서버에서만 수행되며, 5회 연속 오입력 시 15분간 잠금됩니다.</div>
+          <div class="help">PIN 검증은 서버에서만 수행되며, 5회 연속 오입력 시 15분간 잠금됩니다.</div>
+        </div>
+        <div id="gasUrlFieldWrap" class="field hidden">
+          <label for="gasUrlInput">Google Apps Script 웹앱 URL</label>
+          <input
+            id="gasUrlInput"
+            type="url"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            autocomplete="off"
+          />
+          <div class="help">교사 본인 계정에 배포한 Apps Script 웹앱 주소(/exec)를 입력하세요.</div>
         </div>
         <div id="loginAlert" class="alert alert-err hidden"></div>
         <button id="loginSubmitBtn" type="submit" class="btn-primary">보안 로그인</button>
+        <div class="row-between" style="padding-top:0.2rem;border-top:1px solid var(--border);">
+          <span id="gasStatusText" class="muted">서버 주소 미설정</span>
+          <button
+            id="toggleGasUrlBtn"
+            type="button"
+            class="btn-sm"
+            style="border:none;background:transparent;color:var(--text-sub);font-weight:600;min-height:28px;padding:0.15rem 0.35rem;text-decoration:underline;"
+          >서버 연결 설정</button>
+        </div>
       </form>
     </div>
   </div>
@@ -1013,7 +1021,11 @@
 
   <!-- 로딩 오버레이 & 토스트 -->
   <div id="loadingOverlay" class="loading-overlay hidden">
-    <div id="loadingText" class="loading-box">처리 중입니다...</div>
+    <div class="loading-box" style="display:flex;flex-direction:column;gap:0.65rem;align-items:center;min-width:280px;">
+      <div id="loadingText">처리 중입니다...</div>
+      <div id="loadingElapsed" class="muted">경과 0초</div>
+      <button id="cancelRequestBtn" type="button" class="btn-sm btn-danger hidden">요청 취소</button>
+    </div>
   </div>
   <div id="toastEl" class="toast hidden"></div>
 
@@ -1037,6 +1049,7 @@
       ];
 
       const STORAGE_PREFIX = 'neis_saeteuk_v1::';
+      const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbxGkBg3i0nj3hfE7p1IE4e0n-tNm2SSVRdfDMK1MLStql99wiV1Ov6yAdVXIOn8Hay73w/exec'; // 선택: 새 기기에서도 URL 입력 없이 바로 연결하려면 여기에 /exec 주소를 입력
       const SESSION_TOKEN_KEY = STORAGE_PREFIX + 'session_token';
       const SESSION_EXP_KEY = STORAGE_PREFIX + 'session_expires';
       const GAS_URL_KEY = STORAGE_PREFIX + 'gas_url';
@@ -1097,9 +1110,27 @@
         toastTimer = setTimeout(function () { el.classList.add('hidden'); }, 3400);
       }
 
+      let loadingTimerId = null;
+      let activeAbortController = null;
       function setLoading(active, text) {
         $('loadingText').textContent = text || '처리 중입니다...';
         $('loadingOverlay').classList.toggle('hidden', !active);
+        if (loadingTimerId) {
+          clearInterval(loadingTimerId);
+          loadingTimerId = null;
+        }
+        if (active) {
+          const startedAt = Date.now();
+          $('loadingElapsed').textContent = '경과 0초';
+          $('cancelRequestBtn').classList.toggle('hidden', !activeAbortController);
+          loadingTimerId = setInterval(function () {
+            const sec = Math.floor((Date.now() - startedAt) / 1000);
+            $('loadingElapsed').textContent = '경과 ' + sec + '초' + (sec >= 15 ? ' (AI 응답 대기 중...)' : '');
+            $('cancelRequestBtn').classList.toggle('hidden', !activeAbortController);
+          }, 1000);
+        } else {
+          $('cancelRequestBtn').classList.add('hidden');
+        }
       }
 
       function formatDateTime(iso) {
@@ -1308,12 +1339,38 @@
         }
 
         // Google Apps Script CORS 정책상 preflight를 피하기 위해 text/plain;charset=utf-8 사용
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(bodyObj),
-          redirect: 'follow'
-        });
+        const isLlmAction = action === 'generateDraft' || action === 'reviseDraft';
+        const timeoutMs = opts.timeoutMs || (isLlmAction ? 55000 : 25000);
+        const controller = new AbortController();
+        activeAbortController = controller;
+        $('cancelRequestBtn').classList.remove('hidden');
+        let timedOut = false;
+        const timer = setTimeout(function () {
+          timedOut = true;
+          controller.abort();
+        }, timeoutMs);
+
+        let res;
+        try {
+          res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(bodyObj),
+            redirect: 'follow',
+            signal: controller.signal
+          });
+        } catch (fetchErr) {
+          if (fetchErr && fetchErr.name === 'AbortError') {
+            if (timedOut) {
+              throw new Error('서버 응답 시간 초과(' + Math.round(timeoutMs / 1000) + '초). GEMINI_MODEL을 gemini-3.5-flash-lite 등 빠른 모델로 변경해 보세요.');
+            }
+            throw new Error('요청이 취소되었습니다.');
+          }
+          throw fetchErr;
+        } finally {
+          clearTimeout(timer);
+          if (activeAbortController === controller) activeAbortController = null;
+        }
 
         if (!res.ok) {
           throw new Error('서버 응답 오류 (HTTP ' + res.status + ')');
@@ -1385,11 +1442,26 @@
         if (reason) showLoginError(reason);
       }
 
+      function updateGasStatusUi() {
+        const hasUrl = Boolean($('gasUrlInput').value.trim());
+        $('gasStatusText').textContent = hasUrl ? '서버 연결 준비됨' : '서버 주소 미설정 (최초 1회 설정 필요)';
+        $('toggleGasUrlBtn').textContent = $('gasUrlFieldWrap').classList.contains('hidden')
+          ? (hasUrl ? '서버 주소 변경' : '서버 연결 설정')
+          : '숨기기';
+      }
+
       async function onLoginSubmit(e) {
         e.preventDefault();
         const url = $('gasUrlInput').value.trim();
         const pin = $('pinInput').value.trim();
-        if (!url || !pin) return;
+        if (!url) {
+          $('gasUrlFieldWrap').classList.remove('hidden');
+          updateGasStatusUi();
+          showLoginError('최초 1회 연결할 Google Apps Script 웹앱 URL을 입력해 주세요.');
+          $('gasUrlInput').focus();
+          return;
+        }
+        if (!pin) return;
 
         $('loginAlert').classList.add('hidden');
         setLoading(true, '서버에서 PIN을 검증하는 중입니다...');
@@ -1415,6 +1487,8 @@
           sessionStorage.setItem(SESSION_TOKEN_KEY, res.token);
           sessionStorage.setItem(SESSION_EXP_KEY, String(res.expiresAt));
           $('pinInput').value = '';
+          $('gasUrlFieldWrap').classList.add('hidden');
+          updateGasStatusUi();
 
           await enterAppAfterAuth();
         } catch (err) {
@@ -2393,6 +2467,20 @@
 
       function bindEvents() {
         $('loginForm').addEventListener('submit', onLoginSubmit);
+        $('toggleGasUrlBtn').addEventListener('click', function () {
+          const wrap = $('gasUrlFieldWrap');
+          wrap.classList.toggle('hidden');
+          updateGasStatusUi();
+          if (!wrap.classList.contains('hidden')) $('gasUrlInput').focus();
+        });
+        $('gasUrlInput').addEventListener('input', updateGasStatusUi);
+        $('cancelRequestBtn').addEventListener('click', function () {
+          if (activeAbortController) {
+            activeAbortController.abort();
+            activeAbortController = null;
+          }
+          setLoading(false);
+        });
         $('logoutBtn').addEventListener('click', logout);
         $('addClassBtn').addEventListener('click', createNewClass);
         $('classSelect').addEventListener('change', function (e) { selectClass(e.target.value, true); });
@@ -2567,8 +2655,15 @@
 
         const params = new URLSearchParams(window.location.search);
         const queryGas = params.get('gas');
-        const savedGas = queryGas || localStorage.getItem(GAS_URL_KEY) || '';
-        if (savedGas) $('gasUrlInput').value = savedGas;
+        const savedGas = queryGas || localStorage.getItem(GAS_URL_KEY) || DEFAULT_GAS_URL || '';
+        if (savedGas) {
+          $('gasUrlInput').value = savedGas;
+          if (queryGas) {
+            localStorage.setItem(GAS_URL_KEY, queryGas);
+            try { window.history.replaceState({}, document.title, window.location.pathname); } catch (_) {}
+          }
+        }
+        updateGasStatusUi();
 
         // 기존 탭 세션 자동 복구 확인
         const savedToken = sessionStorage.getItem(SESSION_TOKEN_KEY) || '';
